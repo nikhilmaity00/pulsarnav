@@ -174,6 +174,11 @@ object CockpitThemeApplier {
             support.cardBikeIssues,
             account.cardProfile,
             account.cardMyBike,
+            account.cardAccVaultHeader,
+            account.cardAccAppearanceHeader,
+            account.cardAccFeaturesHeader,
+            account.cardAccLabsHeader,
+            account.cardAccAboutHeader,
             account.cardOwnership,
             account.cardDataVault,
             account.cardNavPreference,
@@ -452,6 +457,7 @@ object CockpitThemeApplier {
             account.switchMediaControl,
             account.switchWhatsAppAlerts,
             account.switchTelemetry,
+            account.switchLcdGeneralV2,
             account.switchSkipHeadunitNav,
             account.switchSmsReject
         ).forEach { sw ->

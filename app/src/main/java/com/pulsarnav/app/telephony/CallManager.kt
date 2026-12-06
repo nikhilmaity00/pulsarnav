@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.provider.CallLog
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import android.telephony.PhoneStateListener
@@ -17,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.pulsarnav.app.ble.BajajBleManager
 import com.pulsarnav.app.debug.DebugLogRepository
 import com.pulsarnav.app.protocol.CallState
+import com.pulsarnav.app.service.GoogleMapsNotificationListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -207,6 +209,154 @@ class CallManager private constructor(private val context: Context) {
         }
     }
 
+    private fun isGenericCallerLabel(name: String?): Boolean {
+        val clean = name?.trim().orEmpty()
+        return clean.isEmpty() ||
+            clean.equals("Incoming Call", ignoreCase = true) ||
+            clean.equals("Active Call", ignoreCase = true) ||
+            clean.equals("Dialing...", ignoreCase = true) ||
+            clean.equals("Unknown", ignoreCase = true)
+    }
+
+    fun isCallRinging(): Boolean {
+        if (synchronized(stateLock) { wasRinging || _callInfo.value.state == CallState.INCOMING_CALL }) {
+            return true
+        }
+        return try {
+            @Suppress("DEPRECATION")
+            telephonyManager?.callState == TelephonyManager.CALL_STATE_RINGING
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun isCallActiveOrRinging(): Boolean {
+        if (synchronized(stateLock) { wasRinging || _callInfo.value.state != CallState.NO_CALL }) {
+            return true
+        }
+        val telecomInCall = try {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+                @Suppress("DEPRECATION")
+                telecomManager?.isInCall == true
+            } else false
+        } catch (_: SecurityException) {
+            false
+        }
+        if (telecomInCall) return true
+        return try {
+            @Suppress("DEPRECATION")
+            telephonyManager?.callState != TelephonyManager.CALL_STATE_IDLE
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun onDialerNotificationUpdated(displayName: String) {
+        val clean = displayName.trim()
+        if (isGenericCallerLabel(clean)) return
+        synchronized(stateLock) {
+            val activeState = _callInfo.value.state
+            val liveCallState = if (activeState != CallState.NO_CALL) {
+                activeState
+            } else {
+                val telState = try {
+                    @Suppress("DEPRECATION")
+                    telephonyManager?.callState ?: TelephonyManager.CALL_STATE_IDLE
+                } catch (_: SecurityException) {
+                    TelephonyManager.CALL_STATE_IDLE
+                }
+                when (telState) {
+                    TelephonyManager.CALL_STATE_RINGING -> {
+                        wasRinging = true
+                        CallState.INCOMING_CALL
+                    }
+                    TelephonyManager.CALL_STATE_OFFHOOK -> CallState.ACTIVE_CALL
+                    else -> CallState.NO_CALL
+                }
+            }
+            if (liveCallState == CallState.NO_CALL) return
+
+            val currentName = lastIncomingName
+            val shouldUpdate = isGenericCallerLabel(currentName) ||
+                (!lastIncomingNumber.isNullOrBlank() && currentName == lastIncomingNumber) ||
+                currentName != clean
+            if (shouldUpdate && clean != currentName) {
+                lastIncomingName = clean
+                dispatchCallUpdateLocked(liveCallState, clean, lastIncomingNumber)
+            }
+        }
+    }
+
+    private fun scheduleCallerFallbackResolution(gen: Long, targetState: CallState) {
+        val delaysMs = longArrayOf(0L, 350L, 900L)
+        for (delay in delaysMs) {
+            mainHandler.postDelayed({
+                synchronized(stateLock) {
+                    if (incomingCallGeneration != gen || _callInfo.value.state == CallState.NO_CALL) {
+                        return@postDelayed
+                    }
+                    if (!isGenericCallerLabel(lastIncomingName) && lastIncomingName != lastIncomingNumber) {
+                        return@postDelayed
+                    }
+                }
+                val notifName = GoogleMapsNotificationListener.peekCellularCallDisplayName()
+                if (!isGenericCallerLabel(notifName)) {
+                    synchronized(stateLock) {
+                        if (incomingCallGeneration == gen && _callInfo.value.state != CallState.NO_CALL) {
+                            lastIncomingName = notifName
+                            dispatchCallUpdateLocked(_callInfo.value.state, notifName, lastIncomingNumber)
+                        }
+                    }
+                    return@postDelayed
+                }
+                lookupExecutor.execute {
+                    val callLogMatch = queryLatestRecentCallIdentity() ?: return@execute
+                    val resolvedName = if (callLogMatch.first.isNotBlank()) {
+                        callLogMatch.first
+                    } else {
+                        resolveContactName(callLogMatch.second)
+                    }
+                    mainHandler.post {
+                        synchronized(stateLock) {
+                            if (incomingCallGeneration == gen &&
+                                _callInfo.value.state == targetState &&
+                                isGenericCallerLabel(lastIncomingName)
+                            ) {
+                                lastIncomingNumber = callLogMatch.second.ifBlank { lastIncomingNumber }
+                                lastIncomingName = resolvedName
+                                dispatchCallUpdateLocked(targetState, resolvedName, lastIncomingNumber)
+                            }
+                        }
+                    }
+                }
+            }, delay)
+        }
+    }
+
+    private fun queryLatestRecentCallIdentity(): Pair<String, String>? {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
+            return null
+        }
+        return try {
+            val cutoffMs = System.currentTimeMillis() - 60_000L
+            context.contentResolver.query(
+                CallLog.Calls.CONTENT_URI,
+                arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.DATE),
+                "${CallLog.Calls.DATE} >= ?",
+                arrayOf(cutoffMs.toString()),
+                "${CallLog.Calls.DATE} DESC"
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val name = cursor.getString(0)?.trim().orEmpty()
+                    val num = cursor.getString(1)?.trim().orEmpty()
+                    if (name.isNotBlank() || num.isNotBlank()) Pair(name, num) else null
+                } else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun handleCallState(state: Int, incomingNumber: String?) {
         when (state) {
             TelephonyManager.CALL_STATE_RINGING -> {
@@ -216,17 +366,29 @@ class CallManager private constructor(private val context: Context) {
                 if (!number.isNullOrBlank()) {
                     onIncomingNumberDetected(number)
                 } else {
-                    synchronized(stateLock) {
+                    val notifCaller = GoogleMapsNotificationListener.peekCellularCallDisplayName()
+                    val initialName = if (!isGenericCallerLabel(notifCaller)) notifCaller!! else "Incoming Call"
+                    val gen = synchronized(stateLock) {
                         if (!wasRinging) {
                             incomingCallGeneration++
                         }
                         wasRinging = true
                         wasRejectedByUser = false
-                        dispatchCallUpdateLocked(CallState.INCOMING_CALL, "Incoming Call", null)
+                        if (isGenericCallerLabel(lastIncomingName) || !isGenericCallerLabel(notifCaller)) {
+                            lastIncomingName = initialName
+                        }
+                        dispatchCallUpdateLocked(CallState.INCOMING_CALL, lastIncomingName ?: initialName, null)
+                        incomingCallGeneration
+                    }
+                    if (isGenericCallerLabel(initialName)) {
+                        scheduleCallerFallbackResolution(gen, CallState.INCOMING_CALL)
                     }
                 }
             }
             TelephonyManager.CALL_STATE_OFFHOOK -> {
+                val notifCaller = GoogleMapsNotificationListener.peekCellularCallDisplayName()
+                val needsLookup: Long?
+                val targetStateSnapshot: CallState
                 synchronized(stateLock) {
                     val number = incomingNumber?.takeIf { it.isNotBlank() } ?: lastIncomingNumber
                     val isRecentOutgoing = !wasRinging &&
@@ -234,10 +396,21 @@ class CallManager private constructor(private val context: Context) {
                         (android.os.SystemClock.elapsedRealtime() - outgoingDialStartedAtMs) < 2_500L
                     val targetState = if (isRecentOutgoing) CallState.OUTGOING_CALL else CallState.ACTIVE_CALL
                     val fallbackLabel = if (targetState == CallState.OUTGOING_CALL) "Dialing..." else "Active Call"
-                    val name = lastIncomingName ?: fallbackLabel
+                    val bestName = when {
+                        !isGenericCallerLabel(lastIncomingName) -> lastIncomingName!!
+                        !isGenericCallerLabel(notifCaller) -> notifCaller!!
+                        !number.isNullOrBlank() -> number
+                        else -> fallbackLabel
+                    }
+                    lastIncomingName = bestName
                     wasRinging = false
                     incomingCallGeneration++
-                    dispatchCallUpdateLocked(targetState, name, number)
+                    dispatchCallUpdateLocked(targetState, bestName, number)
+                    needsLookup = if (isGenericCallerLabel(bestName)) incomingCallGeneration else null
+                    targetStateSnapshot = targetState
+                }
+                if (needsLookup != null) {
+                    scheduleCallerFallbackResolution(needsLookup, targetStateSnapshot)
                 }
             }
             TelephonyManager.CALL_STATE_IDLE -> {
@@ -298,43 +471,66 @@ class CallManager private constructor(private val context: Context) {
         )
     }
 
-    fun acceptIncomingCall() {
+    fun acceptIncomingCall(acceptCounter: Int? = null) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            Log.e(TAG, "Cannot accept call: ANSWER_PHONE_CALLS permission missing")
+            DebugLogRepository.error("Call", "Accept failed: grant Call / Phone permission")
+            bleManager.acknowledgeCallAction(accept = true, acceptCounter = acceptCounter)
+            return
+        }
         try {
+            @Suppress("DEPRECATION")
             telecomManager?.acceptRingingCall()
             Log.i(TAG, "Call accepted via TelecomManager")
-            bleManager.acknowledgeCallAction(accept = true)
+            DebugLogRepository.telephony("Call", "acceptRingingCall dispatched")
+            bleManager.acknowledgeCallAction(accept = true, acceptCounter = acceptCounter)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to accept call: ${e.message}")
+            DebugLogRepository.error("Call", "acceptRingingCall failed: ${e.message}")
         }
     }
 
-    fun rejectIncomingCall() {
+    fun rejectIncomingCall(rejectCounter: Int? = null) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            Log.e(TAG, "Cannot reject/end call: ANSWER_PHONE_CALLS permission missing")
+            DebugLogRepository.error("Call", "Reject/End failed: grant Call / Phone permission")
+            bleManager.acknowledgeCallAction(reject = true, rejectCounter = rejectCounter)
+            return
+        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 synchronized(stateLock) {
                     wasRejectedByUser = true
                 }
-                telecomManager?.endCall()
-                Log.i(TAG, "Call rejected/ended via TelecomManager")
-                bleManager.acknowledgeCallAction(reject = true)
+                @Suppress("DEPRECATION")
+                val ended = telecomManager?.endCall() ?: false
+                Log.i(TAG, "Call rejected/ended via TelecomManager (ended=$ended)")
+                DebugLogRepository.telephony("Call", "endCall dispatched (result=$ended)")
+                bleManager.acknowledgeCallAction(reject = true, rejectCounter = rejectCounter)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to reject call: ${e.message}")
+            DebugLogRepository.error("Call", "endCall failed: ${e.message}")
         }
     }
 
-    fun rejectIncomingCallWithSms() {
+    fun rejectIncomingCallWithSms(rejectSmsCounter: Int? = null) {
         val callerNumber = synchronized(stateLock) {
             wasRejectedByUser = true
             lastIncomingNumber ?: _callInfo.value.callerNumber
         }
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                telecomManager?.endCall()
-                Log.i(TAG, "Call rejected with SMS intent via TelecomManager")
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    @Suppress("DEPRECATION")
+                    val ended = telecomManager?.endCall() ?: false
+                    Log.i(TAG, "Call rejected with SMS intent via TelecomManager (ended=$ended)")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed ending call before reject SMS: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed ending call before reject SMS: ${e.message}")
+        } else {
+            DebugLogRepository.error("Call", "Reject+SMS endCall failed: ANSWER_PHONE_CALLS missing")
         }
         val smsSent = ClusterPhonebookManager.getInstance(context).sendRejectSms(callerNumber)
         if (callerNumber.isNullOrBlank()) {
@@ -342,7 +538,7 @@ class CallManager private constructor(private val context: Context) {
         } else {
             DebugLogRepository.telephony("Call", "Reject+SMS action (smsSent=$smsSent)")
         }
-        bleManager.acknowledgeCallAction(reject = true, rejectSms = smsSent)
+        bleManager.acknowledgeCallAction(reject = true, rejectSms = smsSent, rejectSmsCounter = rejectSmsCounter)
     }
 
     fun notifyOutgoingDialFromCluster(displayName: String, rawNumber: String) {

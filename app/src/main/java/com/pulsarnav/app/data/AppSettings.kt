@@ -90,6 +90,7 @@ class AppSettings(context: Context) {
         const val KEY_TFT_MAP_HEADING_UP = "tft_map_heading_up"
         const val KEY_AUTO_WIFI_MIRROR_ENABLED = "auto_wifi_mirror_enabled"
         const val KEY_CLUSTER_CONSOLE_TYPE = "cluster_console_type"
+        const val KEY_LCD_USE_GENERAL_V2 = "lcd_use_general_v2"
 
         const val CLUSTER_CONSOLE_AUTO = "auto"
         const val CLUSTER_CONSOLE_TFT = "tft"
@@ -196,7 +197,8 @@ class AppSettings(context: Context) {
                 KEY_MAINTENANCE_ALERTS, KEY_TELEMETRY_SYNC, KEY_TWO_WHEELER_MODE, KEY_AUTO_CONNECT,
                 KEY_DARK_MODE, KEY_IS_SETUP_COMPLETED, KEY_SKIP_CLUSTER_NAV_WHEN_HEADUNIT,
                 KEY_SMS_REJECT_ENABLED, KEY_TFT_MAP_HEADING_UP,
-                KEY_TFT_CAST_AUTO_OPEN_MAPS, KEY_TFT_CAST_FORCE_LANDSCAPE -> RestoreAction.PutBoolean(asBoolean())
+                KEY_TFT_CAST_AUTO_OPEN_MAPS, KEY_TFT_CAST_FORCE_LANDSCAPE,
+                KEY_LCD_USE_GENERAL_V2 -> RestoreAction.PutBoolean(asBoolean())
                 else -> when (value) {
                     is Boolean -> RestoreAction.PutBoolean(value)
                     is Int -> RestoreAction.PutInt(value)
@@ -726,6 +728,12 @@ class AppSettings(context: Context) {
         get() = getSafeString(KEY_FUEL_SORT_ORDER, "date_desc")
         set(value) {
             prefs.edit().putString(KEY_FUEL_SORT_ORDER, value).apply()
+        }
+
+    var isLcdUseGeneralV2Enabled: Boolean
+        get() = getSafeBoolean(KEY_LCD_USE_GENERAL_V2, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_LCD_USE_GENERAL_V2, value).apply()
         }
 
     var homeLat: Double

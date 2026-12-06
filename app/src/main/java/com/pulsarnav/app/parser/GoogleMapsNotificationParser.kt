@@ -25,7 +25,74 @@ object GoogleMapsNotificationParser {
     private val ETA_HR_REGEX = Pattern.compile("(\\d+)\\s*(?:hr|hour)", Pattern.CASE_INSENSITIVE)
     private val STREET_META_ONLY_REGEX = Regex("(?i)^(?:\\d+(?:[.,]\\d+)?\\s*(?:km|mi|ft|yd|m|min|hr|hours?)|\\d{1,2}:\\d{2}\\s*(?:[ap]m)?|[\\s·•|,()\\-])+$")
     private val ROUNDABOUT_LEFT_REGEX = Regex("(?i)\\b(?:turn\\s+left|keep\\s+left|bear\\s+left|exit\\s+left|left)\\b")
+    private val ROUNDABOUT_EXIT_HINT_REGEX = Regex("(?i)\\b(?:take\\s+the\\s+exit|exit\\s+(?:onto|towards?|at|now)|leave\\s+(?:the\\s+)?(?:roundabout|rotary|traffic\\s+circle))\\b")
     private const val MAX_STREET_LEN = 31
+
+    /** Matches OEM Bajaj TbtNavFrame.GOOGLE_DESTINATION_REACHED_THRESHOLD_METERS (80m). */
+    const val DESTINATION_REACHED_THRESHOLD_METERS = 80
+
+    /**
+     * Stateful roundabout tracker that retains the active roundabout exit (1..7) and direction
+     * while the rider is inside the roundabout (when Google Maps transitions to "Take the exit"
+     * / "Exit onto ..." without repeating the ordinal exit number).
+     */
+    class RoundaboutStateTracker {
+        private var lastExit: Int = 0
+        private var lastManeuver: Maneuver? = null
+
+        @Synchronized
+        fun reset() {
+            lastExit = 0
+            lastManeuver = null
+        }
+
+        @Synchronized
+        fun apply(
+            step: ParsedNavigationStep,
+            instructionText: String
+        ): ParsedNavigationStep {
+            val isRoundaboutManeuver = step.maneuver == Maneuver.ROUNDABOUT_LEFT ||
+                    step.maneuver == Maneuver.ROUNDABOUT_RIGHT
+            val lower = instructionText.lowercase()
+            val isRoundaboutExitHint = ROUNDABOUT_EXIT_HINT_REGEX.containsMatchIn(lower) ||
+                    lower.contains("roundabout") || lower.contains("rotary") || lower.contains("traffic circle")
+
+            if (isRoundaboutManeuver) {
+                val resolvedExit = if (step.roundaboutExit in 1..8) {
+                    lastExit = step.roundaboutExit
+                    step.roundaboutExit
+                } else if (lastExit in 1..8) {
+                    lastExit
+                } else {
+                    0
+                }
+                val hasExplicitTurnSide = ROUNDABOUT_LEFT_REGEX.containsMatchIn(lower) || lower.contains("right")
+                val resolvedManeuver = if (step.roundaboutExit == 0 && !hasExplicitTurnSide && lastManeuver != null) {
+                    lastManeuver!!
+                } else {
+                    step.maneuver
+                }
+                lastManeuver = resolvedManeuver
+                return if (resolvedExit != step.roundaboutExit || resolvedManeuver != step.maneuver) {
+                    step.copy(maneuver = resolvedManeuver, roundaboutExit = resolvedExit)
+                } else {
+                    step
+                }
+            }
+
+            // Inside roundabout when text collapses to "Take the exit" / "Exit onto ..." with generic STRAIGHT
+            if (lastExit in 1..8 &&
+                step.maneuver == Maneuver.STRAIGHT &&
+                isRoundaboutExitHint
+            ) {
+                val stickyManeuver = lastManeuver ?: Maneuver.ROUNDABOUT_RIGHT
+                return step.copy(maneuver = stickyManeuver, roundaboutExit = lastExit)
+            }
+
+            reset()
+            return step
+        }
+    }
 
     fun parse(
         title: String?,
@@ -98,7 +165,13 @@ object GoogleMapsNotificationParser {
             val match = ManeuverMatcher.match(iconObj)
             if (match != null && match.score >= 0.60) {
                 if (classifiedManeuver == null) {
-                    classifiedManeuver = match.maneuver
+                    classifiedManeuver = if (match.maneuver == Maneuver.DESTINATION_REACHED &&
+                        parsedStepDist > DESTINATION_REACHED_THRESHOLD_METERS
+                    ) {
+                        destinationApproachManeuver(instructionContent)
+                    } else {
+                        match.maneuver
+                    }
                     if (classifiedManeuver == Maneuver.ROUNDABOUT_LEFT || classifiedManeuver == Maneuver.ROUNDABOUT_RIGHT) {
                         roundaboutExit = parseRoundaboutExit(instructionContent, requireRoundaboutKeyword = false)
                     }
@@ -110,7 +183,14 @@ object GoogleMapsNotificationParser {
                 }
             }
         }
-        val finalManeuver = classifiedManeuver ?: Maneuver.STRAIGHT
+        val rawFinalManeuver = classifiedManeuver ?: Maneuver.STRAIGHT
+        val finalManeuver = if (rawFinalManeuver == Maneuver.DESTINATION_REACHED &&
+            parsedStepDist > DESTINATION_REACHED_THRESHOLD_METERS
+        ) {
+            destinationApproachManeuver(instructionContent)
+        } else {
+            rawFinalManeuver
+        }
 
         // 4. Street / Road Name (avoid ETA-only secondaryInfo replacing road name)
         val cleanStreet = if (sSecondaryInfo.isNotBlank() && !STREET_META_ONLY_REGEX.matches(sSecondaryInfo)) {
@@ -200,16 +280,25 @@ object GoogleMapsNotificationParser {
         }
     }
 
+    private fun destinationApproachManeuver(instruction: String): Maneuver {
+        val lower = instruction.lowercase()
+        return when {
+            lower.contains("right") -> Maneuver.TURN_SLIGHT_RIGHT
+            lower.contains("left") -> Maneuver.TURN_SLIGHT_LEFT
+            else -> Maneuver.STRAIGHT
+        }
+    }
+
     private fun classifyFromText(s: String, distanceMeters: Int): ManeuverResult? {
         if (s.isEmpty()) return null
 
-        // 1. Arrival detection: explicit arrival phrases OR non-turn arrival keywords when distance is genuinely 0..25m
-        val isExplicitArrived = s.contains("you have arrived") ||
+        // 1. Arrival detection gated by 80m threshold (matching OEM TbtNavFrame):
+        // Show final-approach arrow & distance until genuinely within <= 80m of destination.
+        val isArrivedPhrase = s.contains("you have arrived") ||
                 s.contains("you've arrived") ||
                 s.contains("arrived at destination") ||
                 s.contains("welcome to your destination") ||
-                s.contains("has arrived") ||
-                s.contains("your destination is")
+                s.contains("has arrived")
 
         val hasTurnKeyword = s.contains("turn left") || s.contains("turn right") ||
                 s.contains("keep left") || s.contains("keep right") ||
@@ -219,11 +308,19 @@ object GoogleMapsNotificationParser {
                 s.contains("traffic circle") || ROUNDABOUT_ORDINAL_EXIT_REGEX.containsMatchIn(s) ||
                 s.contains("u-turn") || s.contains("uturn")
 
-        val isArrivalKeyword = s == "destination" || s.contains("your destination") ||
+        val isDestinationPhrase = s == "destination" || s.contains("your destination") ||
                 s.contains("arrived") || s.contains("reached")
 
-        if (isExplicitArrived || (isArrivalKeyword && !hasTurnKeyword && distanceMeters in 0..25)) {
+        val withinArrivalDistance = distanceMeters in 0..DESTINATION_REACHED_THRESHOLD_METERS
+        val exceededArrivalDistance = distanceMeters > DESTINATION_REACHED_THRESHOLD_METERS
+
+        if ((isArrivedPhrase && !exceededArrivalDistance) ||
+            (isDestinationPhrase && !hasTurnKeyword && withinArrivalDistance)
+        ) {
             return ManeuverResult(Maneuver.DESTINATION_REACHED, 0)
+        }
+        if (isDestinationPhrase && !hasTurnKeyword && exceededArrivalDistance) {
+            return ManeuverResult(destinationApproachManeuver(s), 0)
         }
 
         // 2. Roundabout / Rotary / Ordinal Exit (e.g. "Take the 2nd exit") with exit number extraction
@@ -286,13 +383,8 @@ object GoogleMapsNotificationParser {
             return ManeuverResult(m, 0)
         }
 
-        if (s.contains("destination")) {
-            val m = when {
-                s.contains("right") -> Maneuver.TURN_SLIGHT_RIGHT
-                s.contains("left") -> Maneuver.TURN_SLIGHT_LEFT
-                else -> Maneuver.STRAIGHT
-            }
-            return ManeuverResult(m, 0)
+        if (s.contains("destination") && !hasTurnKeyword) {
+            return ManeuverResult(destinationApproachManeuver(s), 0)
         }
 
         return null

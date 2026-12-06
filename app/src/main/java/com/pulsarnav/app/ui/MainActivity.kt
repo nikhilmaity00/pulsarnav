@@ -333,6 +333,7 @@ class MainActivity : AppCompatActivity() {
         observeBleState()
         observeTftWifiMirror()
         setupTftAndLogDebugger()
+        setupAccountAccordions()
         observeNavigation()
         observeTelephonyAndAlerts()
         observeMaintenance()
@@ -892,6 +893,9 @@ class MainActivity : AppCompatActivity() {
         binding.tabAccount.labsTftDebug.cardTftScreenDebugger.visibility = tftVis
         binding.tabAccount.labsTftDebug.btnLogFilterWifi.visibility = tftVis
         binding.tabAccount.btnSyncPhonebookCalls.visibility = tftVis
+        val lcdVis = if (showTft) View.GONE else View.VISIBLE
+        binding.tabAccount.dividerLcdGeneralV2.visibility = lcdVis
+        binding.tabAccount.rowLcdGeneralV2.visibility = lcdVis
 
         if (!showTft) {
             val wifiMgr = TftWifiMirrorManager.getInstance(this)
@@ -2485,6 +2489,26 @@ class MainActivity : AppCompatActivity() {
             binding.tabAccount.switchTelemetry.toggle()
         }
 
+        // 2025+ LCD Call Protocol V2 Toggle (BLE_ONLY_GENERAL_V2 89B cohort)
+        binding.tabAccount.switchLcdGeneralV2.isChecked = appSettings.isLcdUseGeneralV2Enabled
+        binding.tabAccount.switchLcdGeneralV2.setOnCheckedChangeListener { _, isChecked ->
+            appSettings.isLcdUseGeneralV2Enabled = isChecked
+            bleManager.updateCallState(
+                callState = callManager.callInfo.value.state,
+                callerName = callManager.callInfo.value.callerName,
+                callerNumber = callManager.callInfo.value.callerNumber,
+                missedCallCount = callManager.callInfo.value.missedCallCount
+            )
+            showFeedback(
+                if (isChecked) "2025+ LCD Call Protocol (89B V2) enabled"
+                else "Standard LCD Call Protocol (55B Legacy) restored"
+            )
+        }
+        binding.tabAccount.rowLcdGeneralV2.setOnClickListener {
+            provideHapticFeedback()
+            binding.tabAccount.switchLcdGeneralV2.toggle()
+        }
+
         // Headunit Cluster Skip Switch
         binding.tabAccount.switchSkipHeadunitNav.isChecked = appSettings.isSkipClusterNavWhenHeadunit
         binding.tabAccount.switchSkipHeadunitNav.setOnCheckedChangeListener { _, isChecked ->
@@ -3132,6 +3156,7 @@ class MainActivity : AppCompatActivity() {
         binding.tabAccount.switchMediaControl.isChecked = appSettings.isMediaControlEnabled
         binding.tabAccount.switchWhatsAppAlerts.isChecked = appSettings.isWhatsAppAlertsEnabled
         binding.tabAccount.switchTelemetry.isChecked = appSettings.isTelemetrySyncEnabled
+        binding.tabAccount.switchLcdGeneralV2.isChecked = appSettings.isLcdUseGeneralV2Enabled
         binding.tabAccount.switchSkipHeadunitNav.isChecked = appSettings.isSkipClusterNavWhenHeadunit
         binding.tabAccount.switchSmsReject.isChecked = appSettings.isSmsRejectEnabled
         updateFuelPriceUi()
@@ -3147,6 +3172,26 @@ class MainActivity : AppCompatActivity() {
         updateTelephonyPermissionsUi()
         updateSmsRejectUi()
         applyTheme(appSettings.appTheme)
+    }
+
+    private fun setupAccountAccordions() {
+        val account = binding.tabAccount
+        val sections = listOf(
+            Triple(account.cardAccVaultHeader, account.contentAccVault, account.tvAccVaultChevron),
+            Triple(account.cardAccAppearanceHeader, account.contentAccAppearance, account.tvAccAppearanceChevron),
+            Triple(account.cardAccFeaturesHeader, account.contentAccFeatures, account.tvAccFeaturesChevron),
+            Triple(account.cardAccLabsHeader, account.contentAccLabs, account.tvAccLabsChevron),
+            Triple(account.cardAccAboutHeader, account.contentAccAbout, account.tvAccAboutChevron)
+        )
+        for ((header, content, chevron) in sections) {
+            chevron.rotation = if (content.visibility == View.VISIBLE) 180f else 0f
+            header.setOnClickListener {
+                provideHapticFeedback()
+                val expand = content.visibility != View.VISIBLE
+                content.visibility = if (expand) View.VISIBLE else View.GONE
+                chevron.animate().rotation(if (expand) 180f else 0f).setDuration(150L).start()
+            }
+        }
     }
 
     private fun launchNavigationTo(destination: String) {

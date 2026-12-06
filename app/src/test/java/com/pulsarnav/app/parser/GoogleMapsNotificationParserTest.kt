@@ -138,4 +138,57 @@ class GoogleMapsNotificationParserTest {
         assertEquals(Maneuver.TURN_RIGHT, parsed!!.maneuver)
         assertEquals("Av. Sao Jose Muller", parsed.streetName)
     }
+
+    @Test
+    fun parse_destinationOver80mKeepsCountdownAndUnder80mMarksReached() {
+        val farDestination = GoogleMapsNotificationParser.parse(
+            title = "350 m",
+            text = "Your destination is on the left",
+            subtext = "350 m • 1 min"
+        )
+        assertNotNull(farDestination)
+        assertEquals(350, farDestination!!.distanceMeters)
+        assertEquals(Maneuver.TURN_SLIGHT_LEFT, farDestination.maneuver)
+
+        val nearDestination = GoogleMapsNotificationParser.parse(
+            title = "75 m",
+            text = "Your destination is on the left",
+            subtext = "75 m • 1 min"
+        )
+        assertNotNull(nearDestination)
+        assertEquals(75, nearDestination!!.distanceMeters)
+        assertEquals(Maneuver.DESTINATION_REACHED, nearDestination.maneuver)
+    }
+
+    @Test
+    fun roundaboutStateTracker_retainsExitAndDirectionInsideRoundaboutAndResetsAfter() {
+        val tracker = GoogleMapsNotificationParser.RoundaboutStateTracker()
+
+        val enterRaw = GoogleMapsNotificationParser.parse(
+            title = "200 m",
+            text = "At the roundabout, take the 2nd exit onto Ring Rd",
+            subtext = "3 km"
+        )!!
+        val enterStep = tracker.apply(enterRaw, "200 m At the roundabout, take the 2nd exit onto Ring Rd")
+        assertEquals(Maneuver.ROUNDABOUT_RIGHT, enterStep.maneuver)
+        assertEquals(2, enterStep.roundaboutExit)
+
+        val insideRaw = GoogleMapsNotificationParser.parse(
+            title = "40 m",
+            text = "Take the exit onto Ring Rd",
+            subtext = "2.8 km"
+        )!!
+        val insideStep = tracker.apply(insideRaw, "40 m Take the exit onto Ring Rd")
+        assertEquals(Maneuver.ROUNDABOUT_RIGHT, insideStep.maneuver)
+        assertEquals(2, insideStep.roundaboutExit)
+
+        val nextTurnRaw = GoogleMapsNotificationParser.parse(
+            title = "400 m",
+            text = "Turn left onto MG Rd",
+            subtext = "2.5 km"
+        )!!
+        val nextStep = tracker.apply(nextTurnRaw, "400 m Turn left onto MG Rd")
+        assertEquals(Maneuver.TURN_LEFT, nextStep.maneuver)
+        assertEquals(0, nextStep.roundaboutExit)
+    }
 }

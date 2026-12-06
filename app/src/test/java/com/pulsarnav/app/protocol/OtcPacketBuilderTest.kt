@@ -159,9 +159,10 @@ class OtcPacketBuilderTest {
     }
 
     @Test
-    fun buildGeneralPacketLegacy_has55BytesAndAcceptsCallAcks() {
+    fun buildGeneralPacketLegacy_has55BytesAndAcceptsCallAcksAndSignal() {
         val frame = OtcPacketBuilder.buildGeneralPacketLegacy(
             batteryPercent = 65,
+            signalBars = 2,
             callState = CallState.ACTIVE_CALL,
             callerName = "Mom",
             callRejectAck = 4,
@@ -169,6 +170,7 @@ class OtcPacketBuilderTest {
             missedCallCount = 3
         )
         assertEquals(OtcPacketBuilder.GENERAL_LEGACY_SIZE, frame.size)
+        assertEquals(2.toByte(), frame[2])
         assertEquals(1.toByte(), frame[3])
         assertEquals(0.toByte(), frame[4])
         assertEquals(4.toByte(), frame[5])

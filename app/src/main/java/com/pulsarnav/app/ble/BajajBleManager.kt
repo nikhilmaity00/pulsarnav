@@ -101,6 +101,7 @@ class BajajBleManager private constructor(private val context: Context) {
         private const val TBT_STATIC_KEEPALIVE_MS = 1500L
         private const val GEN_HEARTBEAT_PERIOD_MS = 5000L
         private const val CTL_POLL_MS = 700L
+        private const val CTL_POLL_CALL_ACTIVE_MS = 300L
         private const val CTL_READ_TIMEOUT_MS = 1500L
         private const val WRITE_NO_RESPONSE_TIMEOUT_MS = 350L
         private const val DISCONNECT_FLUSH_TIMEOUT_MS = 250L
@@ -139,6 +140,7 @@ class BajajBleManager private constructor(private val context: Context) {
 
     private var bluetoothGatt: BluetoothGatt? = null
     private var isWriting = false
+    private var pendingControlRead = false
     @Volatile
     private var userRequestedDisconnect = false
 
@@ -429,10 +431,11 @@ class BajajBleManager private constructor(private val context: Context) {
     private val tbtStreamRunnable = object : Runnable {
         override fun run() {
             if (_isSimulationRunning.value || (isLinkReady && isNavigationActive)) {
-                val isRinging = (currentCallState == CallState.INCOMING_CALL)
                 val isAlertHeld = (System.currentTimeMillis() < alertDisplayHoldUntilMs)
 
-                if (!isRinging && !isAlertHeld) {
+                // Match OEM BleService.startGoogleTbtScheduler: keep 0110 TBT streaming during incoming/active calls
+                // so the cluster can render Caller ID at the bottom of the TBT screen without freezing TBT.
+                if (!isAlertHeld) {
                     val step = activeNavStep
                     if (step != null) {
                         val frame = OtcPacketBuilder.buildTbtFrame(
@@ -496,24 +499,39 @@ class BajajBleManager private constructor(private val context: Context) {
     private val ctlPollRunnable = object : Runnable {
         override fun run() {
             if (isLinkReady && buttonCharacteristic != null && bluetoothGatt != null) {
-                // Poll 0a10 only when write queue is idle and negotiated ATT MTU avoids Read Blob (0x0c)
                 val mtuAllowsPoll = BleProtocolSafety.canPollControlCharacteristic(isTftCluster(), negotiatedMtu)
-                if (mtuAllowsPoll && !isWriting && writeQueue.isEmpty() && !ctlReadPending) {
-                    ctlReadPending = true
-                    bleHandler.removeCallbacks(ctlReadTimeoutRunnable)
-                    try {
-                        val ok = bluetoothGatt?.readCharacteristic(buttonCharacteristic) ?: false
-                        if (ok) {
-                            bleHandler.postDelayed(ctlReadTimeoutRunnable, CTL_READ_TIMEOUT_MS)
-                        } else {
-                            ctlReadPending = false
-                        }
-                    } catch (e: Exception) {
-                        ctlReadPending = false
+                if (mtuAllowsPoll) {
+                    if (!isWriting && writeQueue.isEmpty() && !ctlReadPending) {
+                        issueControlCharacteristicRead()
+                    } else if (!ctlReadPending) {
+                        // Queue a deferred 0a10 read rather than dropping the tick during TBT/heartbeat writes
+                        pendingControlRead = true
                     }
                 }
-                bleHandler.postDelayed(this, CTL_POLL_MS)
+                val interval = if (currentCallState != CallState.NO_CALL) CTL_POLL_CALL_ACTIVE_MS else CTL_POLL_MS
+                bleHandler.postDelayed(this, interval)
             }
+        }
+    }
+
+    private fun issueControlCharacteristicRead(): Boolean {
+        val gatt = bluetoothGatt ?: return false
+        val char = buttonCharacteristic ?: return false
+        if (ctlReadPending || isWriting || isDisconnecting) return false
+        pendingControlRead = false
+        ctlReadPending = true
+        bleHandler.removeCallbacks(ctlReadTimeoutRunnable)
+        return try {
+            val ok = gatt.readCharacteristic(char)
+            if (ok) {
+                bleHandler.postDelayed(ctlReadTimeoutRunnable, CTL_READ_TIMEOUT_MS)
+            } else {
+                ctlReadPending = false
+            }
+            ok
+        } catch (_: Exception) {
+            ctlReadPending = false
+            false
         }
     }
 
@@ -1026,6 +1044,7 @@ class BajajBleManager private constructor(private val context: Context) {
         hasStartedRideSession = false
         isWriting = false
         ctlReadPending = false
+        pendingControlRead = false
         negotiatedMtu = BleProtocolSafety.DEFAULT_ATT_MTU
         mtuRetryCount = 0
         consecutiveAuthWriteErrors = 0
@@ -1531,40 +1550,56 @@ class BajajBleManager private constructor(private val context: Context) {
         var needsGeneralRefresh = false
         var needsMediaRefresh = false
         var needsTbtRefresh = false
+        val callManager = CallManager.getInstance(context)
         val mediaManager = MediaControlManager.getInstance(context)
         val phonebookManager = ClusterPhonebookManager.getInstance(context)
 
         if (frame.callAccept != callAcceptCount) {
             callAcceptCount = frame.callAccept
+            val ackByte = frame.callAccept and 0xFF
             needsGeneralRefresh = true
-            if (currentCallState == CallState.INCOMING_CALL) {
+            if (currentCallState == CallState.INCOMING_CALL || callManager.isCallRinging()) {
                 Log.i(TAG, "Handlebar button: CALL ACCEPT pressed (${frame.callAccept})")
-                // acceptIncomingCall() calls acknowledgeCallAction(accept = true) to bump callAcceptAckCount once
-                CallManager.getInstance(context).acceptIncomingCall()
-            } else if (!tftMode) {
-                callAcceptAckCount = (callAcceptAckCount + 1) and 0xFF
+                // acceptIncomingCall() calls acknowledgeCallAction(accept = true, acceptCounter = ackByte)
+                callManager.acceptIncomingCall(acceptCounter = ackByte)
+            } else if (!tftMode && !callManager.isCallActiveOrRinging()) {
+                callAcceptAckCount = ackByte
                 Log.i(TAG, "Handlebar button: MEDIA PLAY/PAUSE pressed")
                 mediaManager.handleHandlebarButton(isLongPress = false)
             } else {
-                callAcceptAckCount = (callAcceptAckCount + 1) and 0xFF
+                callAcceptAckCount = ackByte
             }
         }
         if (frame.callReject != callRejectCount) {
             callRejectCount = frame.callReject
+            val ackByte = frame.callReject and 0xFF
             needsGeneralRefresh = true
             if (currentCallState == CallState.INCOMING_CALL ||
                 currentCallState == CallState.ACTIVE_CALL ||
-                currentCallState == CallState.OUTGOING_CALL
+                currentCallState == CallState.OUTGOING_CALL ||
+                callManager.isCallActiveOrRinging()
             ) {
-                Log.i(TAG, "Handlebar button: CALL REJECT pressed (${frame.callReject})")
-                // rejectIncomingCall() calls acknowledgeCallAction(reject = true) to bump callRejectAckCount once
-                CallManager.getInstance(context).rejectIncomingCall()
+                Log.i(TAG, "Handlebar button: CALL REJECT / END pressed (${frame.callReject})")
+                // rejectIncomingCall() calls acknowledgeCallAction(reject = true, rejectCounter = ackByte)
+                callManager.rejectIncomingCall(rejectCounter = ackByte)
             } else if (!tftMode) {
-                callRejectAckCount = (callRejectAckCount + 1) and 0xFF
+                callRejectAckCount = ackByte
                 Log.i(TAG, "Handlebar button: MEDIA NEXT TRACK pressed")
                 mediaManager.handleHandlebarButton(isLongPress = true)
             } else {
-                callRejectAckCount = (callRejectAckCount + 1) and 0xFF
+                callRejectAckCount = ackByte
+            }
+        }
+        if (frame.callRejectWithSms != callRejectWithSmsCount) {
+            callRejectWithSmsCount = frame.callRejectWithSms
+            val ackByte = frame.callRejectWithSms and 0xFF
+            Log.i(TAG, "Handlebar button: CALL REJECT WITH SMS (${frame.callRejectWithSms})")
+            _lastClusterAction.value = "Call Reject + SMS"
+            if (currentCallState == CallState.INCOMING_CALL || callManager.isCallRinging()) {
+                callManager.rejectIncomingCallWithSms(rejectSmsCounter = ackByte)
+            } else {
+                callRejectSmsAckCount = ackByte
+                needsGeneralRefresh = true
             }
         }
 
@@ -1627,18 +1662,6 @@ class BajajBleManager private constructor(private val context: Context) {
                         currentVolume = appliedTenths
                     }
                     Log.i(TAG, "TFT switchgear: VOLUME SET (${frame.volumeToSet}/10 -> currentVolume=$currentVolume)")
-                    needsGeneralRefresh = true
-                }
-            }
-
-            if (frame.callRejectWithSms != callRejectWithSmsCount) {
-                callRejectWithSmsCount = frame.callRejectWithSms
-                Log.i(TAG, "TFT switchgear: CALL REJECT WITH SMS (${frame.callRejectWithSms})")
-                _lastClusterAction.value = "Call Reject + SMS"
-                if (currentCallState == CallState.INCOMING_CALL) {
-                    CallManager.getInstance(context).rejectIncomingCallWithSms()
-                } else {
-                    callRejectSmsAckCount = (callRejectSmsAckCount + 1) and 0xFF
                     needsGeneralRefresh = true
                 }
             }
@@ -1910,10 +1933,16 @@ class BajajBleManager private constructor(private val context: Context) {
         @Suppress("UNUSED_PARAMETER") callerNumber: String? = null,
         missedCallCount: Int = currentMissedCount
     ) = runOnBle {
+        val wasInCall = currentCallState != CallState.NO_CALL
+        val isNowInCall = callState != CallState.NO_CALL
         currentCallState = callState
         currentCallerName = callerName
         currentMissedCount = missedCallCount
         dispatchGeneralPacketOnBle(allowInspectorPreviewWhenDisconnected = true)
+        if (isLinkReady && wasInCall != isNowInCall && buttonCharacteristic != null) {
+            bleHandler.removeCallbacks(ctlPollRunnable)
+            bleHandler.post(ctlPollRunnable)
+        }
     }
 
     fun sendMissedCall(callerName: String, callerNumber: String, missedCount: Int = currentMissedCount) = runOnBle {
@@ -1929,11 +1958,14 @@ class BajajBleManager private constructor(private val context: Context) {
     fun acknowledgeCallAction(
         accept: Boolean = false,
         reject: Boolean = false,
-        rejectSms: Boolean = false
+        rejectSms: Boolean = false,
+        acceptCounter: Int? = null,
+        rejectCounter: Int? = null,
+        rejectSmsCounter: Int? = null
     ) = runOnBle {
-        if (accept) callAcceptAckCount = (callAcceptAckCount + 1) and 0xFF
-        if (reject) callRejectAckCount = (callRejectAckCount + 1) and 0xFF
-        if (rejectSms) callRejectSmsAckCount = (callRejectSmsAckCount + 1) and 0xFF
+        if (accept) callAcceptAckCount = acceptCounter ?: ((callAcceptAckCount + 1) and 0xFF)
+        if (reject) callRejectAckCount = rejectCounter ?: ((callRejectAckCount + 1) and 0xFF)
+        if (rejectSms) callRejectSmsAckCount = rejectSmsCounter ?: ((callRejectSmsAckCount + 1) and 0xFF)
         if (isLinkReady) {
             dispatchGeneralPacketOnBle()
         }
@@ -1965,22 +1997,28 @@ class BajajBleManager private constructor(private val context: Context) {
         }
         val target = generalCharacteristic ?: return
 
+        val appSettings = com.pulsarnav.app.data.AppSettings.getInstance(context)
         val isTrueTftHardware = mediaInfoCharacteristic != null || playlistInfoCharacteristic != null ||
             favContactsCharacteristic != null || recentCallsCharacteristic != null
-        val useV2 = activeProtocolStrategy == BleProtocolSafety.BleProtocolStrategy.NEW_TFT_MODERN &&
+        val isTftResolved = activeProtocolStrategy == BleProtocolSafety.BleProtocolStrategy.NEW_TFT_MODERN &&
             (isTrueTftHardware || BleProtocolSafety.isTftCluster(
                 deviceName = connectedDeviceName,
-                selectedModelId = com.pulsarnav.app.data.AppSettings.getInstance(context).selectedModelId,
+                selectedModelId = appSettings.selectedModelId,
                 hasMediaInfoCharacteristic = mediaInfoCharacteristic != null,
                 hasPlaylistCharacteristic = playlistInfoCharacteristic != null,
                 hasFavRecentCharacteristic = favContactsCharacteristic != null || recentCallsCharacteristic != null,
-                userOverride = com.pulsarnav.app.data.AppSettings.getInstance(context).clusterConsoleType
+                userOverride = appSettings.clusterConsoleType
             ))
+        val lcdRequestsV2 = !isTftResolved &&
+            appSettings.isLcdUseGeneralV2Enabled &&
+            BleProtocolSafety.maxSingleWritePayload(negotiatedMtu) >= OtcPacketBuilder.GENERAL_PACKET_SIZE
+        val useV2 = isTftResolved || lcdRequestsV2
 
         val pkt = if (!useV2) {
             OtcPacketBuilder.buildGeneralPacketLegacy(
                 batteryPercent = currentBattery,
                 volumeLevel = currentVolume,
+                signalBars = currentSignal,
                 callState = currentCallState,
                 callerName = currentCallerName,
                 callRejectAck = callRejectAckCount,
@@ -2161,11 +2199,13 @@ class BajajBleManager private constructor(private val context: Context) {
         }
 
         val tft = isTftCluster()
-        // TFT clusters (NS400Z / PULSAR1854) use WRITE_TYPE_DEFAULT for media/phonebook/general telemetry,
-        // while 0110 TBT Navigation always streams via WRITE_TYPE_NO_RESPONSE for rapid low-latency updates.
+        // Match OEM BleService.writeTypeForCharacteristic: prefer WRITE_TYPE_DEFAULT when supported
+        // for General (0210), Missed Call (0310), Alerts (0410), Media/Playlist/Phonebook, while 0110 TBT
+        // streams via WRITE_TYPE_NO_RESPONSE for low latency.
         val useWriteDefault = when (char.uuid) {
             MEDIA_INFO_CHAR_UUID, PLAYLIST_INFO_CHAR_UUID, FAV_CONTACTS_CHAR_UUID, RECENT_CALLS_CHAR_UUID -> true
-            GENERAL_CHAR_UUID -> tft && (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
+            GENERAL_CHAR_UUID, MISSED_CALL_CHAR_UUID, ALERTS_CHAR_UUID ->
+                (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
             TBT_NAV_CHAR_UUID -> false
             else -> (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) == 0 &&
                 (char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
@@ -2241,7 +2281,17 @@ class BajajBleManager private constructor(private val context: Context) {
     private fun processNextWrite() {
         if (isWriting || ctlReadPending) return
         val gatt = bluetoothGatt ?: return
-        val item = writeQueue.pollFirst() ?: return
+        val item = writeQueue.pollFirst()
+        if (item == null) {
+            if (pendingControlRead &&
+                isLinkReady &&
+                buttonCharacteristic != null &&
+                BleProtocolSafety.canPollControlCharacteristic(isTftCluster(), negotiatedMtu)
+            ) {
+                issueControlCharacteristicRead()
+            }
+            return
+        }
 
         isWriting = true
         if (item is QueuedGattOp.WriteCharacteristic) {

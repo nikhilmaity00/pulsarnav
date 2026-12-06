@@ -1,6 +1,8 @@
 package com.pulsarnav.app.service
 
 import android.app.Notification
+import android.app.Person
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +17,7 @@ import com.pulsarnav.app.parser.GoogleMapsNotificationParser
 import com.pulsarnav.app.parser.ManeuverMatcher
 import com.pulsarnav.app.parser.ParsedNavigationStep
 import com.pulsarnav.app.protocol.AlertType
+import com.pulsarnav.app.telephony.CallManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -57,6 +60,95 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             "com.sonyericsson.conversations",
             "com.asus.message"
         )
+
+        private val CELLULAR_CALL_PACKAGES = setOf(
+            "com.samsung.android.incallui",
+            "com.samsung.android.dialer",
+            "com.google.android.dialer",
+            "com.google.android.apps.dialer",
+            "com.android.incallui",
+            "com.android.dialer",
+            "com.android.phone",
+            "com.android.server.telecom",
+            "com.truecaller"
+        )
+
+        private val GENERIC_CALL_LABELS = setOf(
+            "incoming call",
+            "ongoing call",
+            "active call",
+            "calling",
+            "calling...",
+            "dialing",
+            "dialing...",
+            "phone",
+            "call",
+            "wi-fi calling",
+            "wifi calling",
+            "volte call"
+        )
+
+        @Volatile
+        private var activeInstance: GoogleMapsNotificationListener? = null
+
+        fun peekCellularCallDisplayName(): String? {
+            val service = activeInstance ?: return null
+            return try {
+                val active = service.activeNotifications ?: return null
+                for (sbn in active) {
+                    if (sbn == null) continue
+                    val pkg = sbn.packageName ?: continue
+                    val notif = sbn.notification ?: continue
+                    val isCallNotif = pkg in CELLULAR_CALL_PACKAGES ||
+                        notif.category == Notification.CATEGORY_CALL
+                    if (!isCallNotif) continue
+                    val identity = extractCallerIdentity(notif)
+                    if (!identity.isNullOrBlank()) {
+                        return identity
+                    }
+                }
+                null
+            } catch (e: Exception) {
+                Log.d(TAG, "peekCellularCallDisplayName failed: ${e.message}")
+                null
+            }
+        }
+
+        internal fun looksLikeCallerIdentity(raw: CharSequence?): Boolean {
+            val s = raw?.toString()?.trim().orEmpty()
+            if (s.length < 2) return false
+            val lower = s.lowercase()
+            if (lower in GENERIC_CALL_LABELS) return false
+            if (lower.startsWith("ongoing ") || lower.startsWith("tap to return")) return false
+            return true
+        }
+
+        internal fun extractCallerIdentity(notification: Notification?): String? {
+            val extras = notification?.extras ?: return null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                @Suppress("DEPRECATION")
+                val people = extras.getParcelableArrayList<Person>("android.people.list")
+                if (people != null) {
+                    for (person in people) {
+                        val name = person?.name?.toString()?.trim()
+                        if (looksLikeCallerIdentity(name)) return name
+                    }
+                }
+            }
+            val candidates = listOf(
+                extras.getCharSequence(Notification.EXTRA_TITLE),
+                extras.getCharSequence(Notification.EXTRA_TEXT),
+                extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+                extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+                extras.getCharSequence(Notification.EXTRA_INFO_TEXT)
+            )
+            for (c in candidates) {
+                if (looksLikeCallerIdentity(c)) {
+                    return c.toString().trim()
+                }
+            }
+            return null
+        }
 
         internal fun isKnownSmsPackage(packageName: String?, defaultSmsPackage: String?): Boolean {
             if (packageName.isNullOrBlank()) return false
@@ -105,6 +197,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val roundaboutTracker = GoogleMapsNotificationParser.RoundaboutStateTracker()
     @Volatile
     private var activeNavKey: String? = null
     @Volatile
@@ -128,20 +221,27 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        activeInstance = this
         ManeuverMatcher.prime(this)
         _diagnostics.value = _diagnostics.value.copy(isConnected = true)
         scanExistingActiveNotifications()
-        Log.i(TAG, "Notification Listener connected (Google Maps TBT + WhatsApp Alerts)")
+        Log.i(TAG, "Notification Listener connected (Google Maps TBT + WhatsApp Alerts + Dialer Caller ID)")
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        activeInstance = null
+        roundaboutTracker.reset()
         _diagnostics.value = _diagnostics.value.copy(isConnected = false, mapsActiveInShade = false)
         Log.w(TAG, "Notification Listener disconnected")
         DebugLogRepository.error("NotifListener", "Notification Listener service disconnected")
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        roundaboutTracker.reset()
         mainHandler.removeCallbacks(revertToNavigationRunnable)
         super.onDestroy()
     }
@@ -197,7 +297,17 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                     handleMessagingNotification(sbn, AlertType.WHATSAPP)
                 }
             }
+            in CELLULAR_CALL_PACKAGES -> {
+                extractCallerIdentity(sbn.notification)?.let { caller ->
+                    CallManager.getInstance(applicationContext).onDialerNotificationUpdated(caller)
+                }
+            }
             else -> {
+                if (sbn.notification?.category == Notification.CATEGORY_CALL) {
+                    extractCallerIdentity(sbn.notification)?.let { caller ->
+                        CallManager.getInstance(applicationContext).onDialerNotificationUpdated(caller)
+                    }
+                }
                 val defaultSmsPkg = try {
                     Telephony.Sms.getDefaultSmsPackage(applicationContext)
                 } catch (_: Exception) {
@@ -258,7 +368,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
         val iconObj = extractIconObject(notification, extras)
 
-        val parsedStep = GoogleMapsNotificationParser.parse(
+        val rawParsedStep = GoogleMapsNotificationParser.parse(
             title = title,
             text = text,
             subtext = subtext,
@@ -267,6 +377,8 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             progressMax = progressMax,
             iconObj = iconObj
         ) ?: return
+        val instructionSummary = listOfNotNull(primaryInfo, title, text).joinToString(" ")
+        val parsedStep = roundaboutTracker.apply(rawParsedStep, instructionSummary)
 
         activeNavKey = sbn.key
         activeNavPackage = sbn.packageName
@@ -412,6 +524,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             }
             activeNavKey = null
             activeNavPackage = null
+            roundaboutTracker.reset()
             _currentNavStep.value = null
             _diagnostics.value = _diagnostics.value.copy(mapsActiveInShade = false)
             val mapEngine = com.pulsarnav.app.wifi.TftNavigationMapEngine.getInstance(applicationContext)

@@ -383,6 +383,7 @@ object OtcPacketBuilder {
     fun buildGeneralPacketLegacy(
         batteryPercent: Int,
         volumeLevel: Int = 8,
+        signalBars: Int = 4,
         callState: CallState = CallState.NO_CALL,
         callerName: String? = null,
         callRejectAck: Int = 0,
@@ -404,7 +405,7 @@ object OtcPacketBuilder {
         }
         b[1] = (((batBars and 0x07) shl 3) or (callState.value and 0x0F)).toByte()
 
-        b[2] = 4 // signal default
+        b[2] = (signalBars.coerceIn(0, 7) and 0x07).toByte()
 
         b[3] = if (callState == CallState.ACTIVE_CALL) 1 else 0
         b[4] = if (callState == CallState.ACTIVE_CALL) 0 else 1
