@@ -1,13 +1,24 @@
 package com.pulsarnav.app.ui
 
 import android.app.DatePickerDialog
+import android.content.ClipData
+import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
-import android.webkit.MimeTypeMap
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -329,37 +340,52 @@ class GloveboxSheetController(
 
     fun saveUploadedDocument(uri: Uri, docType: String?) {
         if (docType == null) return
-        var targetFile: File? = null
+        var tempFile: File? = null
+        var finalFile: File? = null
         try {
-            val mime = activity.contentResolver.getType(uri) ?: "application/octet-stream"
-            val mappedExt = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
-            val extension = when {
-                !mappedExt.isNullOrBlank() && mappedExt.length <= 5 -> mappedExt.lowercase(Locale.US)
-                mime.contains("pdf", ignoreCase = true) -> "pdf"
-                mime.contains("png", ignoreCase = true) -> "png"
-                mime.contains("webp", ignoreCase = true) -> "webp"
-                else -> "jpg"
-            }
             val docsDir = File(activity.filesDir, "documents").apply { mkdirs() }
-            val createdFile = File(docsDir, "${docType}_${System.currentTimeMillis()}.$extension")
-            targetFile = createdFile
+            val stagingFile = File(docsDir, "${docType}_${System.currentTimeMillis()}.tmp")
+            tempFile = stagingFile
 
             val input = activity.contentResolver.openInputStream(uri)
                 ?: throw java.io.IOException("Unable to read selected document")
             input.use { stream ->
-                createdFile.outputStream().use { output ->
+                stagingFile.outputStream().use { output ->
                     stream.copyTo(output)
+                    output.flush()
                 }
             }
 
+            if (!stagingFile.exists() || stagingFile.length() <= 0L) {
+                throw java.io.IOException("Selected document is empty")
+            }
+
+            val header = ByteArray(32)
+            val headerRead = stagingFile.inputStream().use { it.read(header) }.coerceAtLeast(0)
+            val displayName = resolveDisplayName(uri)
+            val resolverMime = activity.contentResolver.getType(uri)
+            val detected = DocumentFormatDetector.detectFromBytesAndHints(
+                headerBytes = header.copyOf(headerRead),
+                displayName = displayName,
+                mimeType = resolverMime
+            )
+
+            val targetFile = File(docsDir, "${docType}_${System.currentTimeMillis()}.${detected.extension}")
+            finalFile = targetFile
+            if (!stagingFile.renameTo(targetFile)) {
+                stagingFile.copyTo(targetFile, overwrite = true)
+                stagingFile.delete()
+            }
+            tempFile = null
+
             val oldPath = when (docType) {
-                "rc" -> appSettings.docRcPath.also { appSettings.docRcPath = createdFile.absolutePath }
-                "insurance" -> appSettings.docInsurancePath.also { appSettings.docInsurancePath = createdFile.absolutePath }
-                "puc" -> appSettings.docPucPath.also { appSettings.docPucPath = createdFile.absolutePath }
+                "rc" -> appSettings.docRcPath.also { appSettings.docRcPath = targetFile.absolutePath }
+                "insurance" -> appSettings.docInsurancePath.also { appSettings.docInsurancePath = targetFile.absolutePath }
+                "puc" -> appSettings.docPucPath.also { appSettings.docPucPath = targetFile.absolutePath }
                 else -> null
             }
 
-            if (!oldPath.isNullOrBlank() && oldPath != createdFile.absolutePath) {
+            if (!oldPath.isNullOrBlank() && oldPath != targetFile.absolutePath) {
                 File(oldPath).takeIf { it.exists() }?.delete()
             }
 
@@ -367,38 +393,273 @@ class GloveboxSheetController(
             onDocumentsChanged()
             activeBinding?.let { b -> activeSheet?.let { s -> bindData(b, s) } }
             onHaptic()
-            onFeedback("Document uploaded", false)
+            onFeedback("Document uploaded (${detected.extension.uppercase(Locale.US)})", false)
         } catch (e: Exception) {
-            targetFile?.takeIf { it.exists() }?.delete()
+            tempFile?.takeIf { it.exists() }?.delete()
+            finalFile?.takeIf { it.exists() }?.delete()
             onFeedback("Failed to upload document: ${e.message}", true)
         }
     }
 
+    private fun resolveDisplayName(uri: Uri): String? {
+        return try {
+            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else null
+                    } else null
+                }
+        } catch (_: Exception) {
+            null
+        } ?: uri.lastPathSegment
+    }
+
     private fun viewDocument(path: String, title: String) {
         val file = File(path)
-        if (!file.exists()) {
+        if (!file.exists() || file.length() <= 0L) {
             onFeedback("Document file not found on device", true)
             return
         }
 
+        val detected = DocumentFormatDetector.detectFileFormat(file)
+        if (detected.extension == "pdf") {
+            if (showInAppPdfViewer(file, title)) {
+                return
+            }
+        }
+        openInExternalViewer(file, title, detected.mimeType)
+    }
+
+    private fun showInAppPdfViewer(file: File, title: String): Boolean {
+        val bitmaps = mutableListOf<Bitmap>()
+        return try {
+            val totalPages: Int
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    totalPages = renderer.pageCount
+                    if (totalPages <= 0) return false
+                    // Render at 2x screen width so fine text stays sharp when zoomed in
+                    val targetWidth = (activity.resources.displayMetrics.widthPixels * 2).coerceIn(1400, 2400)
+                    val maxPagesToRender = minOf(totalPages, 12)
+                    for (i in 0 until maxPagesToRender) {
+                        renderer.openPage(i).use { page ->
+                            val scale = targetWidth.toFloat() / page.width.coerceAtLeast(1)
+                            val bmpW = (page.width * scale).toInt().coerceAtLeast(1)
+                            val bmpH = (page.height * scale).toInt().coerceAtLeast(1)
+                            val bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
+                            bitmap.eraseColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bitmaps.add(bitmap)
+                        }
+                    }
+                }
+            }
+
+            val theme = themeProvider()
+            val density = activity.resources.displayMetrics.density
+            val dp = { v: Int -> (v * density).toInt() }
+
+            val pagesContainer = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(12))
+            }
+            bitmaps.forEachIndexed { idx, bmp ->
+                if (totalPages > 1) {
+                    val pageLabel = TextView(activity).apply {
+                        text = "${idx + 1} / $totalPages"
+                        textSize = 11f
+                        setTextColor(theme.textTertiaryColor)
+                        setPadding(dp(2), if (idx == 0) 0 else dp(12), 0, dp(4))
+                    }
+                    pagesContainer.addView(pageLabel)
+                }
+                val pageView = ImageView(activity).apply {
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setImageBitmap(bmp)
+                    setBackgroundColor(Color.WHITE)
+                }
+                pagesContainer.addView(pageView)
+            }
+
+            val tvZoomPill = TextView(activity).apply {
+                text = "1.0x"
+                textSize = 11f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(theme.textSecondaryColor)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(theme.subtleColor)
+                }
+            }
+
+            val zoomContainer = ZoomablePdfContainer(activity, pagesContainer) { scale ->
+                tvZoomPill.text = String.format(Locale.US, "%.1fx", scale)
+            }.apply {
+                val maxViewerHeight = (activity.resources.displayMetrics.heightPixels * 0.72f).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    maxViewerHeight
+                )
+            }
+            tvZoomPill.setOnClickListener { zoomContainer.resetZoom() }
+
+            val tvTitle = TextView(activity).apply {
+                text = title
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(theme.textPrimaryColor)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+
+            var dialogRef: androidx.appcompat.app.AlertDialog? = null
+
+            val tvClose = TextView(activity).apply {
+                text = "✕"
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(theme.textSecondaryColor)
+                gravity = android.view.Gravity.CENTER
+                minWidth = dp(36)
+                minHeight = dp(36)
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                setOnClickListener { dialogRef?.dismiss() }
+            }
+
+            val header = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(12), dp(10), dp(8))
+                addView(tvTitle)
+                addView(tvZoomPill)
+                addView(tvClose)
+            }
+
+            val divider = View(activity).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+                setBackgroundColor(theme.cardBorderColor)
+            }
+
+            val rootWrapper = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(theme.cardColor)
+                addView(header)
+                addView(divider)
+                addView(zoomContainer)
+            }
+
+            val dialog = MaterialAlertDialogBuilder(activity)
+                .setView(rootWrapper)
+                .create()
+            dialogRef = dialog
+
+            dialog.setOnDismissListener {
+                bitmaps.forEach { if (!it.isRecycled) it.recycle() }
+            }
+            dialog.show()
+            true
+        } catch (_: Exception) {
+            bitmaps.forEach { if (!it.isRecycled) it.recycle() }
+            false
+        }
+    }
+
+    private fun openInExternalViewer(file: File, title: String, mimeType: String) {
         try {
+            val fileToShare = if (mimeType == "application/pdf" &&
+                !file.name.endsWith(".pdf", ignoreCase = true)
+            ) {
+                val pdfCopy = File(file.parentFile, "${file.nameWithoutExtension}.pdf")
+                if (!pdfCopy.exists() || pdfCopy.length() != file.length()) {
+                    file.copyTo(pdfCopy, overwrite = true)
+                }
+                pdfCopy
+            } else {
+                file
+            }
+
             val fileUri: Uri = FileProvider.getUriForFile(
                 activity,
                 "${activity.applicationContext.packageName}.fileprovider",
-                file
+                fileToShare
             )
-            val mimeType = if (file.name.endsWith(".pdf", ignoreCase = true)) {
-                "application/pdf"
-            } else {
-                "image/*"
-            }
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(fileUri, mimeType)
+                addCategory(Intent.CATEGORY_DEFAULT)
+                clipData = ClipData.newRawUri(title, fileUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activity.packageManager.queryIntentActivities(
+                    intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                activity.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+            for (info in resolved) {
+                val pkg = info.activityInfo?.packageName ?: continue
+                activity.grantUriPermission(pkg, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            val chooser = Intent.createChooser(intent, "View $title").apply {
+                clipData = ClipData.newRawUri(title, fileUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.startActivity(Intent.createChooser(intent, "View $title"))
+            activity.startActivity(chooser)
         } catch (e: Exception) {
             onFeedback("Could not open document viewer: ${e.message}", true)
+        }
+    }
+
+    private fun savePdfToDownloads(file: File, title: String) {
+        try {
+            val safeName = title
+                .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                .trim('_')
+                .ifBlank { "PulsarNav_Doc" }
+            val fileName = "${safeName}_${System.currentTimeMillis()}.pdf"
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/PulsarNav")
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = activity.contentResolver
+                val destUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw java.io.IOException("Could not create Downloads entry")
+                resolver.openOutputStream(destUri)?.use { out ->
+                    file.inputStream().use { input ->
+                        input.copyTo(out)
+                        out.flush()
+                    }
+                } ?: throw java.io.IOException("Could not open Downloads output stream")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(destUri, values, null, null)
+                onFeedback("Saved to Downloads/PulsarNav/$fileName", false)
+            } else {
+                @Suppress("DEPRECATION")
+                val downloadsDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "PulsarNav"
+                ).apply { mkdirs() }
+                val destFile = File(downloadsDir, fileName)
+                file.copyTo(destFile, overwrite = true)
+                onFeedback("Saved to Downloads/PulsarNav/$fileName", false)
+            }
+        } catch (e: Exception) {
+            onFeedback("Failed to save to Downloads: ${e.message}", true)
         }
     }
 }
