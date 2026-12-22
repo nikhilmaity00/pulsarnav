@@ -19,7 +19,7 @@ On first launch (and anytime under **Account → My Bike → Setup**), PulsarNav
 - **Color TFT**: Unlocks BLE telematics plus 800×480 Wi-Fi Live Map, Screen Cast, HUD Mirror, and Starred Contacts / Recent Calls sync.
 - **Auto-Detect**: Probes cluster capabilities over BLE GATT and adapts automatically.
 
-Non-blocking top-bar status badges (**BT OFF**, **GPS OFF**, **PERMS**) alert you on all Android versions when Bluetooth, Location, or permissions are disabled, without blocking you from launching navigation.
+Non-blocking top-bar status badges (**BT OFF**, **GPS OFF**, **PERMS**) alert you on all Android versions when Bluetooth, Location, or permissions are disabled, without blocking you from launching navigation. Two-wheeler motorcycle routing is enabled by default.
 
 ---
 
@@ -38,32 +38,39 @@ Non-blocking top-bar status badges (**BT OFF**, **GPS OFF**, **PERMS**) alert yo
 
 ## Key Features
 
-### 1. Dual-Mode 800×480 Wi-Fi Mirroring (NS400Z TFT)
-- **Mode 1: Headless Live Map**: Renders an offline-first 800×480 vector map with slippy tiles, route polylines, 40px glanceable distance typography, and ETA cards. Runs entirely in a headless Canvas on a background HandlerThread — **keeps streaming smoothly even when your phone screen is locked**.
+### 1. Dual-Mode 800×480 Wi-Fi Mirroring & Custom Wallpaper (NS400Z TFT)
+- **Mode 1: Headless Live Map**: Renders an offline-first 800×480 vector map with slippy tiles, route polylines, heading lock, live destination search, Fused GPS fallback, 40px glanceable distance typography, and ETA cards. Runs entirely in a headless Canvas on a background HandlerThread — **keeps streaming smoothly even when your phone screen is locked**.
 - **Mode 2: Google Maps Screen Cast**: Directly casts your phone's Google Maps or Waze navigation UI over Android `MediaProjection`. Features dynamic black-border removal, auto-cropping, and top-turn banner preservation.
+- **Mode 3: Custom Wallpaper Mode**: Auto-crops and streams your own custom image/wallpaper to the 800×480 TFT display with SoftAP validation and authentic NS400Z bezel/telltale mock cluster preview support (`BuildConfig.DEBUG`).
 - **Asymmetrical Safe Viewport `(34, 66, 448, 320)`**: Specifically mapped to stay clear of the physical speedometer and tachometer shroud (`x >= 450, y >= 322`).
 - **Cellular Data Pinning**: Enforces `NetworkCapabilities.TRANSPORT_CELLULAR` routing so your phone retains live internet, map downloads, and Overpass POI searches while connected to the motorcycle's internetless Wi-Fi SoftAP.
-- **Nanosecond UDP Packet Pacing (550µs)**: Eliminates buffer overruns and frame drops on the cluster's embedded ESP32/lwIP Wi-Fi chip.
+- **Nanosecond UDP Packet Pacing (550µs)**: Eliminates buffer overruns, UDP frame races, and frame drops on the cluster's embedded ESP32/lwIP Wi-Fi chip.
 
-### 2. High-Contrast Ergonomics & Visuals (ISO 15008)
+### 2. High-Contrast Ergonomics, OLED Dark UI & Visuals (ISO 15008)
+- **True `#000000` OLED Dark Surfaces & Custom Themes**: Pure black OLED cockpit surfaces with WCAG-accessible accent presets (Wine Red, AMOLED, Stealth, Amber, Mint, Blue, and Custom RGB).
 - **Deep Cerulean Daylight Mode (`#0284C7`)**: Delivers a **7.8:1** contrast ratio against bright backgrounds, exceeding ISO 15008 and WCAG standards for direct sunlight readability.
-- **Glove-Friendly Touch Targets**: Interactive hitboxes are sized to **66×54px with 16px safety margins** for reliable zoom and heading controls with riding gloves.
+- **Glove-Friendly Touch Targets**: Interactive controls across the cockpit, fuel recalibration, and Emergency SOS sheet are generously sized for reliable operation with riding gloves.
 - **Centroid Vehicle Placement `(530, 175)`**: Places the vehicle cursor at an optimal viewpoint so polylines never cross under the tachometer shroud on right turns.
-- **Directional Roundabout Exit Badges**: Displays numbered exit badges (`roundaboutExit`) inside vector rings for complex roundabouts.
+- **Persistent Roundabout & Final-Leg TBT**: Retains numbered roundabout exit badges (`0x07` bits 4–7) while inside roundabouts and preserves accurate remaining distance on the final turn instead of prematurely showing "Reached".
 - **Acute Sharp Turn & U-Turn Vectors**: Custom-drawn acute hairpin curves for sharp turns and U-turns.
 
 ### 3. Handlebar Switchgear, Calls & Media
 - **TFT Phonebook Sync**: Syncs your top 5 Starred Contacts (`0910`) and Recent Calls (`0b10`) directly to the cluster for one-touch handlebar switchgear dialback.
-- **Call Management**: Displays incoming/outgoing caller names, supports single-tap answer/reject, and optional **Reject-with-SMS** auto-reply.
-- **Media Controls & Playlist Browsing**: View track metadata and album artwork via `0610` Music Info and browse pages of tracks via `0510` Playlist frames.
+- **Call Management & Caller ID**: Displays incoming/outgoing caller ID on the cluster TBT bar, supports reliable single-tap handlebar answer/reject/end controls, and optional **Reject-with-SMS** auto-reply.
+- **Media Controls & Playlist Browsing**: View track metadata and album artwork via `0610` Music Info and browse pages of tracks via `0510` Playlist frames (without misclassifying LCD/Dominar clusters that expose `0610` as TFT).
 - **Take Me Home Shortcut**: Echoes the TFT `takeMeHome` cluster trigger directly into Google Maps or Waze for instant homeward routing.
 
-### 4. Vehicle Ledger, Repair Checklist & Privacy Vault
-- **Fuel Economy Ledger**: Log refills with custom refill dates (for backdating bills on add/edit), true chronological tank-to-tank km/L calculation, multi-currency support (`₹`, `$`, `£`, `€`, `₺`, etc.), and sorting by Date (newest/oldest), Odometer, Amount, or Mileage.
+### 4. Fuel Gauge, Ledger, Repair Checklist & Digital Glovebox
+- **8-Segment LCD Fuel Gauge**: Reserve-anchored 8-bar fuel gauge matching Bajaj segmented LCD clusters (`1` = reserve, `8` = full, `2–7` evenly spaced), with interactive 8-segment cluster recalibration and cockpit bar display (`X/8 bars`).
+- **Fuel Economy Ledger**: Material 3 refuel sheet with custom refill dates (for backdating bills on add/edit), partial/reserve mileage estimation, DTE decay, local petrol rate, multi-currency support (`₹`, `$`, `£`, `€`, `₺`, etc.), and sorting by Date, Odometer, Amount, or Mileage.
 - **Maintenance & Repair Checklist**: Tracks odometer readings, 500 km chain lube intervals, periodic engine oil services, and a **Bike Issues & Repair Checklist** where symptoms can be added, edited, checked off, or removed.
-- **Digital Glovebox**: Stores offline digital copies and expiry tracking for your Registration Certificate (RC), Insurance, and PUC certificates.
+- **Digital Glovebox & Native Zoomable Viewer**: Stores offline copies and expiry tracking for RC, Insurance, and PUC documents with magic-byte format detection and a built-in hardware-accelerated **PDF & Photo Viewer** (pinch-to-zoom `1x–4x`, double-tap zoom, 2D pan, inertial fling, and EXIF rotation handling).
+
+### 5. Emergency SOS, Privacy Vault & In-App Updates
+- **Glove-Friendly Emergency SOS & ICE**: One-tap **SOS SMS with live GPS pin**, blood group & medical notes, personal ICE confirmation, quick-dial local Ambulance (`108`) / National SOS (`112`), and nearest hospital routing.
 - **Encrypted `.pnav` Backups**: AES-256-GCM encryption with PBKDF2 key derivation for offline backups and QR code device transfer.
-- **Cluster Diagnostics & Safety**: Non-blocking hardware readiness chips (**BT OFF**, **GPS OFF**, **PERMS**), custom OLED/light themes, and a built-in BLE/roundabout test simulator + redacted Log Console.
+- **Foreground Daily Update Checker**: Top-level **App Updates** card in Account with an **Auto-Check Updates Daily** toggle, direct GitHub APK download, running-only update notification, and an in-app popup (**Update**, **Silent 1 Day**, **Silent Forever**) with zero background services.
+- **Clean Collapsible Account UI & Diagnostics**: Organized collapsible Account sections, built-in BLE/roundabout simulator, redacted Log Console, and automated CI/CD APK releases on pushes/merges to `master`.
 
 ---
 

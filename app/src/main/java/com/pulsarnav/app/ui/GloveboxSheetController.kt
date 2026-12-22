@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -18,7 +21,6 @@ import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -423,11 +425,12 @@ class GloveboxSheetController(
         }
 
         val detected = DocumentFormatDetector.detectFileFormat(file)
-        if (detected.extension == "pdf") {
-            if (showInAppPdfViewer(file, title)) {
-                return
-            }
+        val openedInApp = if (detected.extension == "pdf") {
+            showInAppPdfViewer(file, title)
+        } else {
+            showInAppImageViewer(file, title)
         }
+        if (openedInApp) return
         openInExternalViewer(file, title, detected.mimeType)
     }
 
@@ -439,8 +442,8 @@ class GloveboxSheetController(
                 PdfRenderer(pfd).use { renderer ->
                     totalPages = renderer.pageCount
                     if (totalPages <= 0) return false
-                    // Render at 2x screen width so fine text stays sharp when zoomed in
-                    val targetWidth = (activity.resources.displayMetrics.widthPixels * 2).coerceIn(1400, 2400)
+                    // Render at native screen width (<= 1080px) for fast GPU upload & 60/120fps scrolling
+                    val targetWidth = activity.resources.displayMetrics.widthPixels.coerceIn(720, 1080)
                     val maxPagesToRender = minOf(totalPages, 12)
                     for (i in 0 until maxPagesToRender) {
                         renderer.openPage(i).use { page ->
@@ -455,33 +458,77 @@ class GloveboxSheetController(
                     }
                 }
             }
+            showZoomableViewerDialog(title, bitmaps, totalPages)
+        } catch (_: Exception) {
+            bitmaps.forEach { if (!it.isRecycled) it.recycle() }
+            false
+        }
+    }
 
+    private fun showInAppImageViewer(file: File, title: String): Boolean {
+        var decoded: Bitmap? = null
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+
+            var sampleSize = 1
+            val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+            while (maxDim / sampleSize > 1440) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val rawBitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOpts) ?: return false
+            decoded = rawBitmap
+
+            val rotationDegrees = try {
+                when (ExifInterface(file.absolutePath).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } catch (_: Exception) {
+                0f
+            }
+
+            val finalBitmap = if (rotationDegrees != 0f) {
+                val matrix = Matrix().apply { postRotate(rotationDegrees) }
+                Bitmap.createBitmap(
+                    rawBitmap,
+                    0,
+                    0,
+                    rawBitmap.width,
+                    rawBitmap.height,
+                    matrix,
+                    true
+                ).also {
+                    if (it !== rawBitmap && !rawBitmap.isRecycled) rawBitmap.recycle()
+                }
+            } else {
+                rawBitmap
+            }
+            decoded = finalBitmap
+            showZoomableViewerDialog(title, listOf(finalBitmap), totalPages = 1)
+        } catch (_: Exception) {
+            decoded?.let { if (!it.isRecycled) it.recycle() }
+            false
+        }
+    }
+
+    private fun showZoomableViewerDialog(
+        title: String,
+        bitmaps: List<Bitmap>,
+        totalPages: Int
+    ): Boolean {
+        return try {
             val theme = themeProvider()
             val density = activity.resources.displayMetrics.density
             val dp = { v: Int -> (v * density).toInt() }
-
-            val pagesContainer = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), dp(8), dp(12), dp(12))
-            }
-            bitmaps.forEachIndexed { idx, bmp ->
-                if (totalPages > 1) {
-                    val pageLabel = TextView(activity).apply {
-                        text = "${idx + 1} / $totalPages"
-                        textSize = 11f
-                        setTextColor(theme.textTertiaryColor)
-                        setPadding(dp(2), if (idx == 0) 0 else dp(12), 0, dp(4))
-                    }
-                    pagesContainer.addView(pageLabel)
-                }
-                val pageView = ImageView(activity).apply {
-                    adjustViewBounds = true
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    setImageBitmap(bmp)
-                    setBackgroundColor(Color.WHITE)
-                }
-                pagesContainer.addView(pageView)
-            }
 
             val tvZoomPill = TextView(activity).apply {
                 text = "1.0x"
@@ -495,7 +542,12 @@ class GloveboxSheetController(
                 }
             }
 
-            val zoomContainer = ZoomablePdfContainer(activity, pagesContainer) { scale ->
+            val zoomContainer = ZoomablePdfContainer(
+                context = activity,
+                pages = bitmaps,
+                totalPages = totalPages,
+                labelColor = theme.textTertiaryColor
+            ) { scale ->
                 tvZoomPill.text = String.format(Locale.US, "%.1fx", scale)
             }.apply {
                 val maxViewerHeight = (activity.resources.displayMetrics.heightPixels * 0.72f).toInt()
