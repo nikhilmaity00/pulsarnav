@@ -108,5 +108,13 @@ class AppSettingsRestoreTest {
             RestoreAction.PutString(issuesJson),
             AppSettings.coerceRestoreValue(AppSettings.KEY_BIKE_ISSUES_JSON, issuesJson) { false }
         )
+        assertEquals(
+            RestoreAction.PutString(AppLanguageManager.LANG_PT_BR),
+            AppSettings.coerceRestoreValue(AppSettings.KEY_APP_LANGUAGE, "pt_BR") { false }
+        )
+        assertEquals(
+            RestoreAction.PutString(AppLanguageManager.LANG_SYSTEM),
+            AppSettings.coerceRestoreValue(AppSettings.KEY_APP_LANGUAGE, "unknown") { false }
+        )
     }
 }

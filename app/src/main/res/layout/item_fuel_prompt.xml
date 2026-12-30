@@ -29,7 +29,7 @@
                 android:id="@+id/tvFuelPromptTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Confirm Tank &amp; Mileage"
+                android:text="@string/fuel_prompt_title"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Log your next fill as Full Tank or At Reserve to keep DTE accurate."
+                android:text="@string/fuel_prompt_message"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -53,7 +53,7 @@
             android:insetBottom="0dp"
             android:minWidth="0dp"
             android:paddingHorizontal="12dp"
-            android:text="Log Refuel"
+            android:text="@string/btn_log_refuel"
             android:textSize="11sp"
             android:textStyle="bold"
             app:cornerRadius="10dp" />

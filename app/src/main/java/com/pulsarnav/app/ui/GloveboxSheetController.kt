@@ -77,19 +77,20 @@ class GloveboxSheetController(
         val theme = themeProvider()
 
         // --- RC Document ---
-        val rcNumber = appSettings.docRcNumber.ifBlank { "Not set" }
+        val rcNumber = appSettings.docRcNumber.ifBlank { activity.getString(R.string.glovebox_not_set) }
         val hasRcFile = appSettings.docRcPath.isNotBlank() && File(appSettings.docRcPath).exists()
-        val rcFileName = if (hasRcFile) File(appSettings.docRcPath).name else "No document attached"
+        val rcFileName = if (hasRcFile) File(appSettings.docRcPath).name else activity.getString(R.string.glovebox_no_doc_attached)
+        val rcTitle = activity.getString(R.string.glovebox_rc_title)
 
         sheetBinding.tvRcNumber.text = rcNumber
         sheetBinding.tvRcFileName.text = rcFileName
         sheetBinding.badgeRcStatus.apply {
             if (hasRcFile) {
-                text = "ATTACHED"
+                text = activity.getString(R.string.glovebox_badge_attached)
                 setTextColor(ContextCompat.getColor(activity, R.color.status_connected))
                 backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.status_connected_subtle))
             } else {
-                text = "NO FILE"
+                text = activity.getString(R.string.glovebox_badge_no_file)
                 setTextColor(ContextCompat.getColor(activity, R.color.text_tertiary))
                 backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.surface_elevated))
             }
@@ -100,7 +101,7 @@ class GloveboxSheetController(
             setOnClickListener {
                 if (hasRcFile) {
                     onHaptic()
-                    viewDocument(appSettings.docRcPath, "Registration Certificate (RC)")
+                    viewDocument(appSettings.docRcPath, rcTitle)
                 }
             }
         }
@@ -110,13 +111,14 @@ class GloveboxSheetController(
         }
         sheetBinding.btnEditRc.setOnClickListener {
             onHaptic()
-            showEditDocumentDetailsDialog("rc", "Registration Certificate (RC)", appSettings.docRcNumber, null)
+            showEditDocumentDetailsDialog("rc", rcTitle, appSettings.docRcNumber, null)
         }
 
         // --- Insurance Document ---
-        val insPolicy = appSettings.docInsurancePolicy.ifBlank { "Not set" }
-        val insExpiry = appSettings.docInsuranceExpiry.ifBlank { "Expiry not set" }
+        val insPolicy = appSettings.docInsurancePolicy.ifBlank { activity.getString(R.string.glovebox_not_set) }
+        val insExpiry = appSettings.docInsuranceExpiry.ifBlank { activity.getString(R.string.glovebox_expiry_not_set) }
         val hasInsFile = appSettings.docInsurancePath.isNotBlank() && File(appSettings.docInsurancePath).exists()
+        val insTitle = activity.getString(R.string.glovebox_insurance_title)
 
         sheetBinding.tvInsurancePolicy.text = insPolicy
         sheetBinding.tvInsuranceExpiry.text = insExpiry
@@ -124,7 +126,7 @@ class GloveboxSheetController(
             badge = sheetBinding.badgeInsuranceStatus,
             hasFile = hasInsFile,
             rawExpiry = appSettings.docInsuranceExpiry,
-            validLabel = "ACTIVE"
+            validLabel = activity.getString(R.string.glovebox_badge_active)
         )
         sheetBinding.btnViewInsurance.apply {
             isEnabled = hasInsFile
@@ -132,7 +134,7 @@ class GloveboxSheetController(
             setOnClickListener {
                 if (hasInsFile) {
                     onHaptic()
-                    viewDocument(appSettings.docInsurancePath, "Comprehensive Insurance")
+                    viewDocument(appSettings.docInsurancePath, insTitle)
                 }
             }
         }
@@ -142,13 +144,14 @@ class GloveboxSheetController(
         }
         sheetBinding.btnEditInsurance.setOnClickListener {
             onHaptic()
-            showEditDocumentDetailsDialog("insurance", "Comprehensive Insurance", appSettings.docInsurancePolicy, appSettings.docInsuranceExpiry)
+            showEditDocumentDetailsDialog("insurance", insTitle, appSettings.docInsurancePolicy, appSettings.docInsuranceExpiry)
         }
 
         // --- PUC Document ---
-        val pucCert = appSettings.docPucCert.ifBlank { "Not set" }
-        val pucExpiry = appSettings.docPucExpiry.ifBlank { "Expiry not set" }
+        val pucCert = appSettings.docPucCert.ifBlank { activity.getString(R.string.glovebox_not_set) }
+        val pucExpiry = appSettings.docPucExpiry.ifBlank { activity.getString(R.string.glovebox_expiry_not_set) }
         val hasPucFile = appSettings.docPucPath.isNotBlank() && File(appSettings.docPucPath).exists()
+        val pucTitle = activity.getString(R.string.glovebox_puc_title)
 
         sheetBinding.tvPucNumber.text = pucCert
         sheetBinding.tvPucExpiry.text = pucExpiry
@@ -156,7 +159,7 @@ class GloveboxSheetController(
             badge = sheetBinding.badgePucStatus,
             hasFile = hasPucFile,
             rawExpiry = appSettings.docPucExpiry,
-            validLabel = "VALID"
+            validLabel = activity.getString(R.string.glovebox_badge_valid)
         )
         sheetBinding.btnViewPuc.apply {
             isEnabled = hasPucFile
@@ -164,7 +167,7 @@ class GloveboxSheetController(
             setOnClickListener {
                 if (hasPucFile) {
                     onHaptic()
-                    viewDocument(appSettings.docPucPath, "Pollution Certificate (PUC)")
+                    viewDocument(appSettings.docPucPath, pucTitle)
                 }
             }
         }
@@ -174,7 +177,7 @@ class GloveboxSheetController(
         }
         sheetBinding.btnEditPuc.setOnClickListener {
             onHaptic()
-            showEditDocumentDetailsDialog("puc", "Pollution Under Control (PUC)", appSettings.docPucCert, appSettings.docPucExpiry)
+            showEditDocumentDetailsDialog("puc", pucTitle, appSettings.docPucCert, appSettings.docPucExpiry)
         }
 
         listOf(
@@ -224,7 +227,11 @@ class GloveboxSheetController(
         }
 
         val tvNumLabel = TextView(activity).apply {
-            text = if (docType == "insurance") "Policy Name / Number:" else "Document / Plate Number:"
+            text = if (docType == "insurance") {
+                activity.getString(R.string.glovebox_label_policy_input)
+            } else {
+                activity.getString(R.string.glovebox_label_doc_input)
+            }
             setTextColor(theme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -236,7 +243,7 @@ class GloveboxSheetController(
 
         val etExpiry = if (expiryRequired(docType)) {
             val tvExpLabel = TextView(activity).apply {
-                text = "\nExpiry Date:"
+                text = "\n${activity.getString(R.string.glovebox_label_expiry_input)}"
                 setTextColor(theme.textPrimaryColor)
                 textSize = 13f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -247,7 +254,7 @@ class GloveboxSheetController(
             layout.addView(et)
 
             val btnPickExpiry = MaterialButton(activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "Pick Date from Calendar"
+                text = activity.getString(R.string.glovebox_pick_calendar)
                 textSize = 12f
                 setTextColor(theme.accentColor)
                 strokeColor = ColorStateList.valueOf(theme.borderColor)
@@ -274,9 +281,9 @@ class GloveboxSheetController(
         } else null
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Edit $title")
+            .setTitle(activity.getString(R.string.glovebox_edit_title_fmt, title))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.action_save)) { _, _ ->
                 val newNum = etNum.text.toString().trim()
                 val newExp = etExpiry?.text?.toString()?.trim()
 
@@ -301,9 +308,9 @@ class GloveboxSheetController(
                 onBikeInfoChanged()
                 onRecordSyncTime()
                 activeBinding?.let { b -> activeSheet?.let { s -> bindData(b, s) } }
-                onFeedback("$title updated", false)
+                onFeedback(activity.getString(R.string.glovebox_doc_updated_fmt, title), false)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -318,13 +325,13 @@ class GloveboxSheetController(
             GloveboxDocumentStatus.VALID ->
                 Triple(validLabel, R.color.status_connected, R.color.status_connected_subtle)
             GloveboxDocumentStatus.EXPIRING_SOON ->
-                Triple("EXPIRING", R.color.status_scanning, R.color.status_scanning_subtle)
+                Triple(activity.getString(R.string.glovebox_badge_expiring), R.color.status_scanning, R.color.status_scanning_subtle)
             GloveboxDocumentStatus.EXPIRED ->
-                Triple("EXPIRED", R.color.status_disconnected, R.color.status_disconnected_subtle)
+                Triple(activity.getString(R.string.glovebox_badge_expired), R.color.status_disconnected, R.color.status_disconnected_subtle)
             GloveboxDocumentStatus.ATTACHED_NO_EXPIRY ->
-                Triple("ATTACHED", R.color.text_secondary, R.color.surface_elevated)
+                Triple(activity.getString(R.string.glovebox_badge_attached), R.color.text_secondary, R.color.surface_elevated)
             GloveboxDocumentStatus.NO_FILE ->
-                Triple("NO FILE", R.color.text_tertiary, R.color.surface_elevated)
+                Triple(activity.getString(R.string.glovebox_badge_no_file), R.color.text_tertiary, R.color.surface_elevated)
         }
         badge.text = label
         badge.setTextColor(ContextCompat.getColor(activity, textColorRes))
@@ -395,7 +402,7 @@ class GloveboxSheetController(
             onDocumentsChanged()
             activeBinding?.let { b -> activeSheet?.let { s -> bindData(b, s) } }
             onHaptic()
-            onFeedback("Document uploaded (${detected.extension.uppercase(Locale.US)})", false)
+            onFeedback(activity.getString(R.string.glovebox_doc_uploaded_fmt, detected.extension.uppercase(Locale.US)), false)
         } catch (e: Exception) {
             tempFile?.takeIf { it.exists() }?.delete()
             finalFile?.takeIf { it.exists() }?.delete()
@@ -420,7 +427,7 @@ class GloveboxSheetController(
     private fun viewDocument(path: String, title: String) {
         val file = File(path)
         if (!file.exists() || file.length() <= 0L) {
-            onFeedback("Document file not found on device", true)
+            onFeedback(activity.getString(R.string.glovebox_doc_not_found), true)
             return
         }
 

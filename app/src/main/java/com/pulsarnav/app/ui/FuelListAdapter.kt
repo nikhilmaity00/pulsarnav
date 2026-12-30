@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.pulsarnav.app.R
 import com.pulsarnav.app.databinding.ItemFuelBinding
 import com.pulsarnav.app.maintenance.FuelEntry
 import com.pulsarnav.app.maintenance.FuelFillType
@@ -46,8 +47,14 @@ class FuelListAdapter(
             }
             binding.tvFuelDate.text = entry.formattedDate
             binding.tvFuelDate.setTextColor(theme.textPrimaryColor)
+            val ctx = binding.root.context
             val fill = entry.effectiveFillType()
-            binding.tvFuelFillTag.text = "• ${fill.displayLabel}"
+            val fillLabel = when (fill) {
+                FuelFillType.FULL_TANK -> ctx.getString(R.string.refuel_type_full)
+                FuelFillType.FROM_RESERVE -> ctx.getString(R.string.refuel_type_reserve)
+                FuelFillType.PARTIAL -> ctx.getString(R.string.refuel_type_partial)
+            }
+            binding.tvFuelFillTag.text = "• $fillLabel"
             binding.tvFuelFillTag.setTextColor(
                 if (fill == FuelFillType.PARTIAL) theme.textTertiaryColor else theme.accentColor
             )
@@ -57,11 +64,10 @@ class FuelListAdapter(
             } else {
                 ""
             }
-            binding.tvFuelOdo.text = String.format(
-                Locale.US,
-                "Odo: %.1f km • %.2f L%s",
-                entry.odometerKm,
-                entry.liters,
+            binding.tvFuelOdo.text = ctx.getString(
+                R.string.fuel_odo_row_fmt,
+                String.format(Locale.US, "%.1f", entry.odometerKm),
+                String.format(Locale.US, "%.2f", entry.liters),
                 rateSuffix
             )
             binding.tvFuelOdo.setTextColor(theme.textSecondaryColor)

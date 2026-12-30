@@ -44,7 +44,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Data Vault &amp; Migration"
+                android:text="@string/vault_sheet_title"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -53,7 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Transfer metrics &amp; trips to another phone"
+                android:text="@string/vault_sheet_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -96,7 +96,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Scan this with PulsarNav on your new phone"
+            android:text="@string/vault_qr_scan_hint"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
@@ -115,7 +115,7 @@
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:backgroundTint="@color/surface_elevated"
-            android:text="Show QR"
+            android:text="@string/vault_btn_show_qr"
             android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -131,7 +131,7 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:backgroundTint="@color/wine_red_subtle"
-            android:text="Scan QR"
+            android:text="@string/vault_btn_scan_qr"
             android:textColor="@color/wine_red_light"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -177,7 +177,7 @@
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:backgroundTint="@color/wine_red"
-            android:text="Export Vault"
+            android:text="@string/vault_btn_export"
             android:textColor="@color/on_primary"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -191,7 +191,7 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:backgroundTint="@color/surface_elevated"
-            android:text="Import File"
+            android:text="@string/vault_btn_import"
             android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:textStyle="bold"

@@ -3,17 +3,17 @@
     <item
         android:id="@+id/nav_home"
         android:icon="@drawable/ic_home"
-        android:title="Home" />
+        android:title="@string/nav_tab_home" />
     <item
         android:id="@+id/nav_fuel"
         android:icon="@drawable/ic_fuel"
-        android:title="Fuel" />
+        android:title="@string/nav_tab_fuel" />
     <item
         android:id="@+id/nav_support"
         android:icon="@drawable/ic_support"
-        android:title="Support" />
+        android:title="@string/nav_tab_support" />
     <item
         android:id="@+id/nav_account"
         android:icon="@drawable/ic_account"
-        android:title="Account" />
+        android:title="@string/nav_tab_account" />
 </menu>

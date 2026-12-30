@@ -44,7 +44,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Instrument Cluster Sync"
+                android:text="@string/recal_title"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -54,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Check your instrument cluster and sync readings"
+                android:text="@string/recal_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -70,7 +70,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="1. Distance to Empty (DTE)"
+        android:text="@string/recal_step1_title"
         android:textColor="@color/text_primary"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -80,7 +80,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="6dp"
-        android:text="Kilometers displayed on the cluster DTE reading"
+        android:text="@string/recal_step1_desc"
         android:textColor="@color/text_tertiary"
         android:textSize="11sp" />
 
@@ -89,7 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:background="@drawable/bg_obsidian_input"
-        android:hint="e.g. 380"
+        android:hint="@string/recal_hint_dte"
         android:inputType="number"
         android:paddingHorizontal="14dp"
         android:textColor="@color/text_primary"
@@ -102,7 +102,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="2. Total Odometer (ODO)"
+        android:text="@string/recal_step2_title"
         android:textColor="@color/text_primary"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -112,7 +112,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="6dp"
-        android:text="Cumulative motorcycle odometer reading in km"
+        android:text="@string/recal_step2_desc"
         android:textColor="@color/text_tertiary"
         android:textSize="11sp" />
 
@@ -121,7 +121,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:background="@drawable/bg_obsidian_input"
-        android:hint="e.g. 12450.5"
+        android:hint="@string/recal_hint_odo"
         android:inputType="numberDecimal"
         android:paddingHorizontal="14dp"
         android:textColor="@color/text_primary"
@@ -134,7 +134,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="3. Fuel Level &amp; Tank Status"
+        android:text="@string/recal_step3_title"
         android:textColor="@color/text_primary"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -145,7 +145,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="8dp"
-        android:text="Tap the cluster fuel bar (1–8) or enter liters"
+        android:text="@string/recal_step3_desc"
         android:textColor="@color/text_tertiary"
         android:textSize="11sp" />
 
@@ -162,7 +162,7 @@
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 1 of 8 (Reserve)"
+            android:contentDescription="@string/cd_fuel_seg_1"
             android:focusable="true" />
 
         <View
@@ -172,7 +172,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 2 of 8"
+            android:contentDescription="@string/cd_fuel_seg_2"
             android:focusable="true" />
 
         <View
@@ -182,7 +182,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 3 of 8"
+            android:contentDescription="@string/cd_fuel_seg_3"
             android:focusable="true" />
 
         <View
@@ -192,7 +192,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 4 of 8"
+            android:contentDescription="@string/cd_fuel_seg_4"
             android:focusable="true" />
 
         <View
@@ -202,7 +202,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 5 of 8"
+            android:contentDescription="@string/cd_fuel_seg_5"
             android:focusable="true" />
 
         <View
@@ -212,7 +212,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 6 of 8"
+            android:contentDescription="@string/cd_fuel_seg_6"
             android:focusable="true" />
 
         <View
@@ -222,7 +222,7 @@
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 7 of 8"
+            android:contentDescription="@string/cd_fuel_seg_7"
             android:focusable="true" />
 
         <View
@@ -232,7 +232,7 @@
             android:layout_marginStart="3dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Segment 8 of 8 (Full)"
+            android:contentDescription="@string/cd_fuel_seg_8"
             android:focusable="true" />
     </LinearLayout>
 
@@ -241,7 +241,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="0/8 bars • ~0.0L"
+        android:text="@string/recal_bar_readout_default"
         android:textColor="@color/text_secondary"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -256,7 +256,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Liters"
+            android:text="@string/label_liters"
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -285,7 +285,7 @@
         android:layout_marginTop="20dp"
         android:backgroundTint="@color/wine_red"
         android:letterSpacing="0.02"
-        android:text="Save &amp; Sync with Cluster"
+        android:text="@string/recal_btn_save"
         android:textColor="@color/on_primary"
         android:textSize="14sp"
         android:textStyle="bold"

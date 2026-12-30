@@ -457,9 +457,9 @@ class NavigationHubController(
         val scrollWrapper = ScrollView(activity).apply { addView(container) }
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle("TFT Wi-Fi & Display Config")
+            .setTitle(activity.getString(R.string.tft_config_dialog_title))
             .setView(scrollWrapper)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.action_save)) { _, _ ->
                 appSettings.tftWifiSsid = etSsid.text.toString().trim()
                 appSettings.tftWifiVin = etVin.text.toString().trim()
                 appSettings.tftWifiPassphrase = etPass.text.toString().trim()
@@ -500,21 +500,21 @@ class NavigationHubController(
                 wifiMgr.updateCustomMediaConfigIfActive()
                 onConsoleTypeChanged()
                 if (!isWifiEnabled()) {
-                    onFeedback("TFT settings saved • Remember to turn on Wi-Fi before casting", true)
+                    onFeedback(activity.getString(R.string.tft_config_saved_wifi_off), true)
                 } else {
-                    onFeedback("TFT settings saved", false)
+                    onFeedback(activity.getString(R.string.tft_config_saved), false)
                 }
             }
-            .setNeutralButton("Clear Wi-Fi") { _, _ ->
+            .setNeutralButton(activity.getString(R.string.tft_config_clear_wifi)) { _, _ ->
                 appSettings.tftWifiSsid = ""
                 appSettings.tftWifiVin = ""
                 appSettings.tftWifiPassphrase = ""
                 if (com.pulsarnav.app.BuildConfig.DEBUG) {
                     appSettings.tftDebugHostOverride = ""
                 }
-                onFeedback("TFT Wi-Fi credentials cleared", false)
+                onFeedback(activity.getString(R.string.tft_config_cleared), false)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -582,17 +582,17 @@ class NavigationHubController(
             appSettings.getActiveCountryProfile()
         )
         if (tftEnabled) {
-            sheetBinding.tvNavHubTitle.text = "TFT Motorcycle Navigation"
-            sheetBinding.tvNavHubSubtitle.text = "$bikeName 800×480 Live Map & Cluster TBT"
+            sheetBinding.tvNavHubTitle.text = activity.getString(R.string.nav_hub_title_tft)
+            sheetBinding.tvNavHubSubtitle.text = activity.getString(R.string.nav_hub_subtitle_tft_fmt, bikeName)
             sheetBinding.btnStartTftRoute.visibility = View.VISIBLE
         } else {
-            sheetBinding.tvNavHubTitle.text = "Motorcycle Navigation"
-            sheetBinding.tvNavHubSubtitle.text = "$bikeName Turn-by-Turn & Quick Destinations"
+            sheetBinding.tvNavHubTitle.text = activity.getString(R.string.nav_hub_title_lcd)
+            sheetBinding.tvNavHubSubtitle.text = activity.getString(R.string.nav_hub_subtitle_lcd_fmt, bikeName)
             sheetBinding.btnStartTftRoute.visibility = View.GONE
             sheetBinding.btnLaunchGoogleMaps.text = if (appSettings.preferredNavApp == AppSettings.NAV_APP_WAZE) {
-                "Start Waze Navigation"
+                activity.getString(R.string.nav_hub_start_waze)
             } else {
-                "Start Google Maps"
+                activity.getString(R.string.nav_hub_start_gmaps)
             }
         }
 
@@ -690,7 +690,7 @@ class NavigationHubController(
         fun performStartRoute(targetInput: String, autoDismissSheet: Boolean = autoStart) {
             val q = targetInput.trim()
             if (q.isBlank()) {
-                onFeedback("Please enter a destination or address", true)
+                onFeedback(activity.getString(R.string.nav_hub_enter_dest), true)
                 return
             }
             if (!tftEnabled) {
@@ -939,9 +939,9 @@ class NavigationHubController(
             if (recents.isEmpty()) {
                 val emptyTv = TextView(activity).apply {
                     text = if (tftEnabled) {
-                        "No recent trips yet. Search above or tap Share → PulsarNav in Google Maps."
+                        activity.getString(R.string.nav_hub_no_recents_tft)
                     } else {
-                        "No recent trips yet. Search above to start turn-by-turn navigation."
+                        activity.getString(R.string.nav_hub_no_recents_lcd)
                     }
                     textSize = 12f
                     setTextColor(theme.textSecondaryColor)
@@ -1106,7 +1106,7 @@ class NavigationHubController(
             mapEngine.clearActiveRoute()
             sheetBinding.cardNavPreview.visibility = View.GONE
             sheetBinding.btnStopTftRoute.visibility = View.GONE
-            onFeedback("PulsarNav Live Map route cleared", false)
+            onFeedback(activity.getString(R.string.nav_route_cleared), false)
         }
 
         if (!initialInput.isNullOrBlank()) {
@@ -1153,20 +1153,20 @@ class NavigationHubController(
         }
 
         val builder = MaterialAlertDialogBuilder(activity)
-            .setTitle("Google Maps TBT Diagnostics")
+            .setTitle(activity.getString(R.string.maps_tbt_diag_title))
             .setMessage(statusLines)
-            .setPositiveButton("Maps Notifs") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.maps_tbt_btn_notifs)) { _, _ ->
                 openAppNotificationSettings("com.google.android.apps.maps")
             }
-            .setNeutralButton("Maps Battery") { _, _ ->
+            .setNeutralButton(activity.getString(R.string.maps_tbt_btn_battery)) { _, _ ->
                 openAppDetailsSettings("com.google.android.apps.maps")
             }
         if (tftEnabled) {
-            builder.setNegativeButton("Route in App") { _, _ ->
+            builder.setNegativeButton(activity.getString(R.string.maps_tbt_btn_route_app)) { _, _ ->
                 showNavigationHubBottomSheet()
             }
         } else {
-            builder.setNegativeButton("Close", null)
+            builder.setNegativeButton(activity.getString(R.string.action_close), null)
         }
         builder.show()
     }

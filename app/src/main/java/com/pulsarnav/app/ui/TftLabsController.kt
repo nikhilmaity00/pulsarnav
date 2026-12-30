@@ -202,7 +202,11 @@ class TftLabsController(
         dbg.btnLogPauseResume.setOnClickListener {
             onHaptic()
             isDebugLogPaused = !isDebugLogPaused
-            dbg.btnLogPauseResume.text = if (isDebugLogPaused) "Resume" else "Pause"
+            dbg.btnLogPauseResume.text = if (isDebugLogPaused) {
+                activity.getString(R.string.labs_btn_resume)
+            } else {
+                activity.getString(R.string.labs_btn_pause)
+            }
             if (!isDebugLogPaused) {
                 renderDebugLogsUi(DebugLogRepository.entries.value, forceRender = true)
             }
@@ -221,7 +225,7 @@ class TftLabsController(
                 }
                 val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("PulsarNav Logs", payload))
-                onFeedback("Copied $count filtered log entries", false)
+                onFeedback(activity.getString(R.string.labs_logs_copied_fmt, count), false)
             }
         }
 
@@ -234,7 +238,7 @@ class TftLabsController(
             onHaptic()
             DebugLogRepository.clear()
             renderDebugLogsUi(emptyList(), forceRender = true)
-            onFeedback("Debug log buffer cleared", false)
+            onFeedback(activity.getString(R.string.labs_logs_cleared), false)
         }
 
         suspend fun renderFrameIfVisible(
@@ -308,15 +312,15 @@ class TftLabsController(
                         val anyActive = liveWifi || localActive
 
                         dbg.btnTftDbgTogglePreview.text = when {
-                            liveWifi -> "Live Wi-Fi Active"
-                            localActive -> "Stop Preview"
-                            else -> "Start Preview"
+                            liveWifi -> activity.getString(R.string.labs_btn_live_wifi_active)
+                            localActive -> activity.getString(R.string.labs_btn_stop_preview)
+                            else -> activity.getString(R.string.labs_btn_start_preview)
                         }
 
                         dbg.tvTftDbgStatus.text = when {
-                            liveWifi -> "LIVE WI-FI"
-                            localActive -> "LOCAL PREVIEW"
-                            else -> "IDLE"
+                            liveWifi -> activity.getString(R.string.labs_status_live_wifi)
+                            localActive -> activity.getString(R.string.labs_status_local_preview)
+                            else -> activity.getString(R.string.labs_status_idle)
                         }
                         dbg.tvTftDbgStatus.setTextColor(
                             if (anyActive) ContextCompat.getColor(activity, R.color.status_connected)
@@ -477,7 +481,7 @@ class TftLabsController(
             setPadding(0, 0, dp(8), 0)
         }
         val btnClose = MaterialButton(activity).apply {
-            text = "Close"
+            text = activity.getString(R.string.action_close)
             insetTop = 0
             insetBottom = 0
             minWidth = 0

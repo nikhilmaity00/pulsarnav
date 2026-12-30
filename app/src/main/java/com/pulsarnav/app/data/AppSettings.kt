@@ -39,6 +39,7 @@ class AppSettings(context: Context) {
         const val KEY_WORK_ADDRESS = "quicknav_work_address"
 
         const val KEY_APP_THEME = "app_theme"
+        const val KEY_APP_LANGUAGE = "app_language"
         const val KEY_DARK_MODE = "is_dark_mode"
         const val KEY_PETROL_PRICE = "petrol_price_per_liter"
         const val KEY_LAST_BIKE_MAC = "last_connected_bike_mac"
@@ -206,6 +207,8 @@ class AppSettings(context: Context) {
                 KEY_FAV_PLACE_LAT, KEY_FAV_PLACE_LNG, KEY_SMS_REJECT_MESSAGE,
                 KEY_FUEL_SORT_ORDER, KEY_CLUSTER_CONSOLE_TYPE ->
                     RestoreAction.PutString(value.toString())
+                KEY_APP_LANGUAGE ->
+                    RestoreAction.PutString(AppLanguageManager.normalizeLanguageTag(value.toString()))
                 KEY_AUTO_PARK, KEY_RIDE_TRACKING, KEY_MEDIA_CONTROL, KEY_WHATSAPP_ALERTS,
                 KEY_MAINTENANCE_ALERTS, KEY_TELEMETRY_SYNC, KEY_AUTO_CONNECT,
                 KEY_AUTO_UPDATE_CHECK_ENABLED,
@@ -396,6 +399,12 @@ class AppSettings(context: Context) {
         get() = prefs.getString(KEY_APP_THEME, THEME_WINE_RED) ?: THEME_WINE_RED
         set(value) {
             prefs.edit().putString(KEY_APP_THEME, value).apply()
+        }
+
+    var appLanguage: String
+        get() = AppLanguageManager.normalizeLanguageTag(prefs.getString(KEY_APP_LANGUAGE, AppLanguageManager.LANG_SYSTEM))
+        set(value) {
+            prefs.edit().putString(KEY_APP_LANGUAGE, AppLanguageManager.normalizeLanguageTag(value)).apply()
         }
 
     var customAccentRed: Int

@@ -12,6 +12,8 @@ import android.widget.EditText
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.pulsarnav.app.R
+import com.pulsarnav.app.data.AppLanguageManager
 import com.pulsarnav.app.data.AppSettings
 import com.pulsarnav.app.databinding.ActivityMainBinding
 import com.pulsarnav.app.maintenance.FuelSegmentGauge
@@ -132,6 +134,34 @@ object CockpitThemeApplier {
         inactiveBtn.setTextColor(theme.textSecondaryColor)
         inactiveBtn.strokeWidth = dpToPx(context, 1)
 
+        // 2b. App Language Buttons
+        val activeLang = AppLanguageManager.getAppliedLanguageTag()
+        val langButtons = listOf(
+            account.btnLangSystem to (activeLang == AppLanguageManager.LANG_SYSTEM),
+            account.btnLangEnglish to (activeLang == AppLanguageManager.LANG_EN),
+            account.btnLangPtBr to (activeLang == AppLanguageManager.LANG_PT_BR)
+        )
+        for ((btn, selected) in langButtons) {
+            if (selected) {
+                btn.backgroundTintList = ColorStateList.valueOf(theme.subtleColor)
+                btn.strokeColor = ColorStateList.valueOf(theme.accentColor)
+                btn.setTextColor(theme.accentColor)
+                btn.strokeWidth = dpToPx(context, 2)
+            } else {
+                btn.backgroundTintList = ColorStateList.valueOf(theme.cardColor)
+                btn.strokeColor = ColorStateList.valueOf(theme.cardBorderColor)
+                btn.setTextColor(theme.textSecondaryColor)
+                btn.strokeWidth = dpToPx(context, 1)
+            }
+        }
+        account.tvLanguageCurrentBadge.text = when (activeLang) {
+            AppLanguageManager.LANG_EN -> context.getString(R.string.lang_option_english)
+            AppLanguageManager.LANG_PT_BR -> context.getString(R.string.lang_option_pt_br)
+            else -> context.getString(R.string.lang_option_system)
+        }
+        account.tvLanguageCurrentBadge.setTextColor(theme.accentColor)
+        account.tvLanguageCurrentBadge.backgroundTintList = ColorStateList.valueOf(theme.subtleColor)
+
         // 3. Themed Icons across all Tabs
         val allThemedIcons = listOf(
             cockpit.ivIconHome,
@@ -181,6 +211,7 @@ object CockpitThemeApplier {
             account.cardAccLabsHeader,
             account.cardAccAboutHeader,
             account.cardAppUpdates,
+            account.cardAppLanguage,
             account.cardOwnership,
             account.cardDataVault,
             account.cardNavPreference,
@@ -213,7 +244,11 @@ object CockpitThemeApplier {
             card.strokeColor = if (isSelected) theme.accentColor else theme.cardBorderColor
             card.strokeWidth = dpToPx(context, if (isSelected) 2 else 1)
         }
-        account.tvThemeAmoledTitle.text = if (theme.isLight) "Pearl Minimal" else "Pure OLED Black"
+        account.tvThemeAmoledTitle.text = if (theme.isLight) {
+            context.getString(R.string.theme_pearl_minimal)
+        } else {
+            context.getString(R.string.theme_pure_oled_black)
+        }
         account.viewThemeAmoledDot.backgroundTintList = null
         account.viewThemeAmoledDot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL

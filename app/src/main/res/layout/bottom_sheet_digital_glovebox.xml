@@ -48,7 +48,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Digital Glovebox"
+                android:text="@string/glovebox_title"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -57,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="RC, Insurance &amp; PUC stored offline on device"
+                android:text="@string/glovebox_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -114,7 +114,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="Registration Certificate (RC)"
+                            android:text="@string/glovebox_rc_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -127,7 +127,7 @@
                             android:backgroundTint="@color/status_connected_subtle"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="4dp"
-                            android:text="ATTACHED"
+                            android:text="@string/glovebox_badge_attached"
                             android:textColor="@color/status_connected"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -148,7 +148,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="REGISTRATION NUMBER"
+                                android:text="@string/glovebox_label_reg_number"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -173,7 +173,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="STORAGE"
+                                android:text="@string/glovebox_label_storage"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -186,7 +186,7 @@
                                 android:ellipsize="middle"
                                 android:maxWidth="140dp"
                                 android:singleLine="true"
-                                android:text="No file"
+                                android:text="@string/glovebox_no_file"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -209,7 +209,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="View File"
+                            android:text="@string/glovebox_btn_view_file"
                             android:textColor="@color/wine_red_light"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -230,7 +230,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="Upload"
+                            android:text="@string/glovebox_btn_upload"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -293,7 +293,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="Comprehensive Insurance"
+                            android:text="@string/glovebox_insurance_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -306,7 +306,7 @@
                             android:backgroundTint="@color/status_connected_subtle"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="4dp"
-                            android:text="ACTIVE"
+                            android:text="@string/glovebox_badge_active"
                             android:textColor="@color/status_connected"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -327,7 +327,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="POLICY NUMBER"
+                                android:text="@string/glovebox_label_policy_number"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -352,7 +352,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="EXPIRY DATE"
+                                android:text="@string/glovebox_label_expiry_date"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -386,7 +386,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="View File"
+                            android:text="@string/glovebox_btn_view_file"
                             android:textColor="@color/wine_red_light"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -407,7 +407,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="Upload"
+                            android:text="@string/glovebox_btn_upload"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -470,7 +470,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="Pollution Certificate (PUC)"
+                            android:text="@string/glovebox_puc_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -483,7 +483,7 @@
                             android:backgroundTint="@color/status_connected_subtle"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="4dp"
-                            android:text="VALID"
+                            android:text="@string/glovebox_badge_valid"
                             android:textColor="@color/status_connected"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -504,7 +504,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="CERTIFICATE NUMBER"
+                                android:text="@string/glovebox_label_cert_number"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -529,7 +529,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="EXPIRY DATE"
+                                android:text="@string/glovebox_label_expiry_date"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -563,7 +563,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="View File"
+                            android:text="@string/glovebox_btn_view_file"
                             android:textColor="@color/wine_red_light"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -584,7 +584,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="8dp"
-                            android:text="Upload"
+                            android:text="@string/glovebox_btn_upload"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"
@@ -621,7 +621,7 @@
                 android:backgroundTint="@color/wine_red"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Done"
+                android:text="@string/action_done"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"

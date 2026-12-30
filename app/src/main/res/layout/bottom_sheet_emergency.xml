@@ -50,7 +50,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Emergency Speed SOS"
+                android:text="@string/sos_sheet_title"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -59,7 +59,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Quick-dial first responders &amp; view medical ID"
+                android:text="@string/sos_sheet_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -120,7 +120,7 @@
                         android:id="@+id/tvSheetSmsIceTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Send SOS Alert SMS + GPS Pin"
+                        android:text="@string/sos_sms_title"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -130,7 +130,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Configure ICE number to send GPS alert"
+                        android:text="@string/sos_sms_subtitle_default"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -143,7 +143,7 @@
                     android:backgroundTint="@color/wine_red"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
-                    android:text="SEND SOS"
+                    android:text="@string/sos_btn_send"
                     android:textColor="@color/on_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -156,7 +156,7 @@
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Attaches live Google Maps coordinates, bike info &amp; medical ID"
+                android:text="@string/sos_sms_preview_default"
                 android:textColor="@color/text_tertiary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -191,7 +191,7 @@
                 android:background="@drawable/circle_dot"
                 android:backgroundTint="@color/wine_red_subtle"
                 android:gravity="center"
-                android:text="MED"
+                android:text="@string/sos_tag_med"
                 android:textColor="@color/wine_red_light"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -207,7 +207,7 @@
                     android:id="@+id/tvSosAmbulanceTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="108 — Medical Ambulance"
+                    android:text="@string/sos_ambulance_title_default"
                     android:textColor="@color/wine_red_light"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -217,7 +217,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Toll-free 24x7 Government Emergency SOS"
+                    android:text="@string/sos_ambulance_subtitle"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -229,7 +229,7 @@
                 android:backgroundTint="@color/wine_red_subtle"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="8dp"
-                android:text="DIAL"
+                android:text="@string/sos_btn_dial"
                 android:textColor="@color/wine_red_light"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -265,7 +265,7 @@
                 android:background="@drawable/circle_dot"
                 android:backgroundTint="@color/surface_elevated"
                 android:gravity="center"
-                android:text="POL"
+                android:text="@string/sos_tag_pol"
                 android:textColor="@color/amber_accent"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -281,7 +281,7 @@
                     android:id="@+id/tvSosNationalTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="112 — National Emergency Helpline"
+                    android:text="@string/sos_national_title_default"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -291,7 +291,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Police, Medical &amp; Disaster Response (All India)"
+                    android:text="@string/sos_national_subtitle_default"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -303,7 +303,7 @@
                 android:backgroundTint="@color/surface_elevated"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="8dp"
-                android:text="DIAL"
+                android:text="@string/sos_btn_dial"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -338,7 +338,7 @@
                 android:background="@drawable/circle_dot"
                 android:backgroundTint="@color/surface_elevated"
                 android:gravity="center"
-                android:text="ICE"
+                android:text="@string/sos_tag_ice"
                 android:textColor="@color/text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -354,7 +354,7 @@
                     android:id="@+id/tvSheetIceTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Call In Case of Emergency (ICE)"
+                    android:text="@string/sos_ice_title"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -364,7 +364,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Configure in Medical Profile"
+                    android:text="@string/sos_ice_subtitle_default"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -377,7 +377,7 @@
                 android:backgroundTint="@color/surface_elevated"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="8dp"
-                android:text="CALL"
+                android:text="@string/sos_btn_call"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -413,7 +413,7 @@
                 android:background="@drawable/circle_dot"
                 android:backgroundTint="@color/surface_elevated"
                 android:gravity="center"
-                android:text="HOSP"
+                android:text="@string/sos_tag_hosp"
                 android:textColor="@color/text_primary"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -428,7 +428,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nearest Hospitals &amp; Trauma Centers"
+                    android:text="@string/sos_hospitals_title"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -437,7 +437,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Launch Google Maps with Emergency Route"
+                    android:text="@string/sos_hospitals_subtitle"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -445,7 +445,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MAPS ↗"
+                android:text="@string/sos_btn_maps"
                 android:textColor="@color/wine_red_light"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -486,7 +486,7 @@
                     android:backgroundTint="@color/wine_red_subtle"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="Blood Group --"
+                    android:text="@string/label_blood_group_empty"
                     android:textColor="@color/wine_red_light"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -504,7 +504,7 @@
                     android:minHeight="44dp"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
-                    android:text="Edit Medical ID"
+                    android:text="@string/sos_btn_edit_medical"
                     android:textColor="@color/wine_red_light"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -515,7 +515,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="No emergency medical notes recorded. Tap Edit to configure allergies, donor status, or medications."
+                android:text="@string/sos_medical_notes_empty"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>

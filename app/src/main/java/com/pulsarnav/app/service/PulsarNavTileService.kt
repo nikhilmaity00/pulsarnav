@@ -98,7 +98,7 @@ class PulsarNavTileService : TileService() {
             tile.state = Tile.STATE_INACTIVE
             tile.label = "PulsarNav LCD"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = "Open App"
+                tile.subtitle = getString(R.string.tile_lcd_subtitle)
             }
             tile.icon = Icon.createWithResource(this, R.drawable.ic_launcher)
             tile.updateTile()
@@ -107,25 +107,25 @@ class PulsarNavTileService : TileService() {
         when (status) {
             TftMirrorStatus.STREAMING -> {
                 tile.state = Tile.STATE_ACTIVE
-                tile.label = "TFT Mirroring"
+                tile.label = getString(R.string.tile_tft_mirroring)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = "Streaming 800×480"
+                    tile.subtitle = getString(R.string.tile_tft_streaming)
                 }
                 tile.icon = Icon.createWithResource(this, R.drawable.ic_launcher)
             }
             TftMirrorStatus.CONNECTING_WIFI, TftMirrorStatus.WIFI_CONNECTED_WAITING_TCP -> {
                 tile.state = Tile.STATE_ACTIVE
-                tile.label = "TFT Connecting"
+                tile.label = getString(R.string.tile_tft_connecting)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = "Joining SoftAP..."
+                    tile.subtitle = getString(R.string.tile_tft_joining)
                 }
                 tile.icon = Icon.createWithResource(this, R.drawable.ic_launcher)
             }
             else -> {
                 tile.state = Tile.STATE_INACTIVE
-                tile.label = "Cast to Bike"
+                tile.label = getString(R.string.tile_tft_cast)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    tile.subtitle = "Tap to Mirror HUD"
+                    tile.subtitle = getString(R.string.tile_tft_tap_hud)
                 }
                 tile.icon = Icon.createWithResource(this, R.drawable.ic_launcher)
             }

@@ -86,7 +86,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="SERVICE INVESTMENT"
+                            android:text="@string/label_service_investment"
                             android:textColor="@color/text_tertiary"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -115,7 +115,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="0 services logged"
+                            android:text="@string/support_services_zero"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -144,7 +144,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="NEXT SERVICE DUE"
+                            android:text="@string/label_next_service_due"
                             android:textColor="@color/text_tertiary"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -184,7 +184,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Chain Lube: 500 km left"
+                            android:text="@string/support_chain_lube_default"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -209,7 +209,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Periodic Service • On Schedule"
+                        android:text="@string/support_service_on_schedule"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -218,7 +218,7 @@
                         android:id="@+id/tvSupportServiceStatusPill"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="5,000 km Cycle"
+                        android:text="@string/support_service_cycle_pill"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -238,7 +238,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Recommended maintenance cycle: 5,000 km or 120 days"
+                    android:text="@string/support_health_note_default"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -272,7 +272,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Chain Clean &amp; Lube"
+                        android:text="@string/title_chain_lube"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -281,7 +281,7 @@
                         android:id="@+id/tvChainRemaining"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="500 km left"
+                        android:text="@string/support_500km_left"
                         android:textColor="@color/wine_red_light"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -291,7 +291,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Pulsar O-Ring Chain interval: Every 500 km"
+                    android:text="@string/support_chain_interval_desc"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
 
@@ -312,7 +312,7 @@
                     android:layout_height="@dimen/btn_height_primary"
                     android:layout_marginTop="14dp"
                     android:backgroundTint="@color/wine_red_subtle"
-                    android:text="Mark Chain Cleaned &amp; Lubed"
+                    android:text="@string/btn_mark_chain_lubed"
                     android:textColor="@color/wine_red_light"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -350,7 +350,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Periodic Service &amp; Oil"
+                        android:text="@string/title_periodic_service"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -359,7 +359,7 @@
                         android:id="@+id/tvServiceRemaining"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="5,000 km left"
+                        android:text="@string/support_5000km_left"
                         android:textColor="@color/status_connected"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -370,7 +370,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="1st Service: 500 km • Periodic: Every 5,000 km"
+                    android:text="@string/support_service_subtitle_default"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
 
@@ -398,7 +398,7 @@
                         android:layout_weight="1.2"
                         android:layout_marginEnd="6dp"
                         android:backgroundTint="@color/surface_card"
-                        android:text="Service Done"
+                        android:text="@string/btn_service_done"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -412,7 +412,7 @@
                         android:layout_height="@dimen/btn_height_primary"
                         android:layout_weight="1"
                         android:backgroundTint="@color/surface_card"
-                        android:text="Target ODO"
+                        android:text="@string/btn_target_odo"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -462,7 +462,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Bike Issues &amp; Repair Checklist"
+                        android:text="@string/title_bike_issues"
                         android:textColor="@color/text_primary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -475,7 +475,7 @@
                         android:backgroundTint="@color/surface_elevated"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="0 Pending"
+                        android:text="@string/support_issues_zero"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp"
                         android:textStyle="bold" />

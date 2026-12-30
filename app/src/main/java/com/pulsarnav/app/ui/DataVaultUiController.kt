@@ -85,40 +85,37 @@ class DataVaultUiController(
                 sheetBinding.layoutQrContainer.visibility = View.GONE
             } else {
                 MaterialAlertDialogBuilder(activity)
-                    .setTitle("Migration QR Privacy")
-                    .setMessage(
-                        "Choose whether to generate a safe Bike & Theme QR (no personal/medical details) " +
-                            "or an AES-256-GCM Encrypted Full Profile QR."
-                    )
-                    .setPositiveButton("Bike Settings Only") { _, _ ->
+                    .setTitle(activity.getString(R.string.vault_qr_privacy_title))
+                    .setMessage(activity.getString(R.string.vault_qr_privacy_msg))
+                    .setPositiveButton(activity.getString(R.string.vault_qr_bike_only)) { _, _ ->
                         loadAndShowQr(includeSensitiveProfile = false, passphrase = null)
                     }
-                    .setNeutralButton("Full Encrypted QR") { _, _ ->
+                    .setNeutralButton(activity.getString(R.string.vault_qr_full_encrypted)) { _, _ ->
                         val layout = LinearLayout(activity).apply {
                             orientation = LinearLayout.VERTICAL
                             setPadding(48, 20, 48, 10)
                         }
                         val etPass = createThemedEditText(
-                            "QR Encryption Passphrase",
+                            activity.getString(R.string.vault_qr_pass_hint),
                             null,
                             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                         )
                         layout.addView(etPass)
                         MaterialAlertDialogBuilder(activity)
-                            .setTitle("Encrypt Migration QR")
+                            .setTitle(activity.getString(R.string.vault_qr_encrypt_title))
                             .setView(layout)
-                            .setPositiveButton("Generate Encrypted QR") { _, _ ->
+                            .setPositiveButton(activity.getString(R.string.vault_qr_encrypt_btn)) { _, _ ->
                                 val pass = etPass.text.toString().trim()
                                 if (pass.isBlank()) {
-                                    onFeedback("Enter a passphrase to encrypt full profile QR.", true)
+                                    onFeedback(activity.getString(R.string.vault_qr_pass_empty), true)
                                 } else {
                                     loadAndShowQr(includeSensitiveProfile = true, passphrase = pass)
                                 }
                             }
-                            .setNegativeButton("Cancel", null)
+                            .setNegativeButton(activity.getString(R.string.action_cancel), null)
                             .show()
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(activity.getString(R.string.action_cancel), null)
                     .show()
             }
         }
@@ -159,13 +156,13 @@ class DataVaultUiController(
             setPadding(48, 20, 48, 10)
         }
         val tvDesc = TextView(activity).apply {
-            text = "Recommended: enter a strong passphrase to encrypt your .pnav backup with AES-256-GCM before sharing."
+            text = activity.getString(R.string.vault_export_desc)
             setTextColor(theme.textSecondaryColor)
             textSize = 12f
             setPadding(0, 0, 0, 14)
         }
         val etPassphrase = createThemedEditText(
-            "Encryption passphrase",
+            activity.getString(R.string.vault_export_pass_hint),
             null,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
@@ -173,30 +170,27 @@ class DataVaultUiController(
         layout.addView(etPassphrase)
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Export Data Vault")
+            .setTitle(activity.getString(R.string.vault_export_title))
             .setView(layout)
-            .setPositiveButton("Export") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.vault_export_btn)) { _, _ ->
                 val rawPass = etPassphrase.text.toString().trim()
                 if (rawPass.isNotEmpty()) {
                     exportVaultFile(passphrase = rawPass, allowUnencrypted = false)
                 } else {
                     MaterialAlertDialogBuilder(activity)
-                        .setTitle("Export Unencrypted Backup?")
-                        .setMessage(
-                            "Without a passphrase, the exported .pnav.json file stores emergency contacts, medical notes, " +
-                                "home/work addresses, parked coordinates, and service history in plaintext."
-                        )
-                        .setPositiveButton("Encrypt Instead") { _, _ ->
+                        .setTitle(activity.getString(R.string.vault_unenc_title))
+                        .setMessage(activity.getString(R.string.vault_unenc_msg))
+                        .setPositiveButton(activity.getString(R.string.vault_unenc_encrypt_instead)) { _, _ ->
                             showExportVaultPassphraseDialog()
                         }
-                        .setNeutralButton("Export Plaintext") { _, _ ->
+                        .setNeutralButton(activity.getString(R.string.vault_unenc_export_plain)) { _, _ ->
                             exportVaultFile(passphrase = null, allowUnencrypted = true)
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(activity.getString(R.string.action_cancel), null)
                         .show()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -212,7 +206,8 @@ class DataVaultUiController(
                 val chooser = manager.createVaultShareIntent(file)
                 activity.startActivity(chooser)
                 onFeedback(
-                    if (passphrase != null) "Encrypted .pnav vault exported" else "Plaintext .pnav.json vault exported",
+                    if (passphrase != null) activity.getString(R.string.vault_exported_enc)
+                    else activity.getString(R.string.vault_exported_plain),
                     false
                 )
             } catch (e: Throwable) {
@@ -293,12 +288,12 @@ class DataVaultUiController(
             "Data Vault Backup"
         }
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Restore Data Vault?")
-            .setMessage("Do you want to restore motorcycle settings, trips, and fuel logs from '$fileName' into PulsarNav?")
-            .setPositiveButton("Restore") { _, _ ->
+            .setTitle(activity.getString(R.string.vault_restore_title))
+            .setMessage(activity.getString(R.string.vault_restore_msg, fileName))
+            .setPositiveButton(activity.getString(R.string.vault_restore_btn)) { _, _ ->
                 importFromUri(uri)
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -309,13 +304,13 @@ class DataVaultUiController(
             setPadding(48, 20, 48, 10)
         }
         val tvDesc = TextView(activity).apply {
-            text = "This .pnav backup is encrypted. Enter your passphrase to restore:"
+            text = activity.getString(R.string.vault_unlock_desc)
             setTextColor(theme.textSecondaryColor)
             textSize = 12f
             setPadding(0, 0, 0, 14)
         }
         val etPassphrase = createThemedEditText(
-            "Passphrase",
+            activity.getString(R.string.vault_pass_hint),
             null,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
@@ -323,12 +318,12 @@ class DataVaultUiController(
         layout.addView(etPassphrase)
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Unlock Encrypted Vault")
+            .setTitle(activity.getString(R.string.vault_unlock_title))
             .setView(layout)
-            .setPositiveButton("Unlock & Restore") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.vault_unlock_btn)) { _, _ ->
                 executeVaultImport(rawContent, etPassphrase.text.toString().trim())
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -340,7 +335,12 @@ class DataVaultUiController(
             result.onSuccess { summary ->
                 val name = summary.riderName.ifBlank { summary.bikeName.ifBlank { "Bike" } }
                 onFeedback(
-                    "Vault Restored: ${summary.tripsImported} trips, ${summary.fuelEntriesImported} fuel logs for $name",
+                    activity.getString(
+                        R.string.vault_restored_fmt,
+                        summary.tripsImported,
+                        summary.fuelEntriesImported,
+                        name
+                    ),
                     false
                 )
                 try {
@@ -397,13 +397,13 @@ class DataVaultUiController(
             setPadding(48, 20, 48, 10)
         }
         val tvDesc = TextView(activity).apply {
-            text = "This migration QR is encrypted. Enter its passphrase to restore:"
+            text = activity.getString(R.string.vault_unlock_qr_desc)
             setTextColor(theme.textSecondaryColor)
             textSize = 12f
             setPadding(0, 0, 0, 14)
         }
         val etPass = createThemedEditText(
-            "QR Passphrase",
+            activity.getString(R.string.vault_pass_hint),
             null,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
@@ -411,12 +411,12 @@ class DataVaultUiController(
         layout.addView(etPass)
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle("Unlock Migration QR")
+            .setTitle(activity.getString(R.string.vault_unlock_qr_title))
             .setView(layout)
-            .setPositiveButton("Unlock") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.vault_unlock_qr_btn)) { _, _ ->
                 executeQrImport(rawQrPayload, etPass.text.toString().trim())
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(activity.getString(R.string.action_cancel), null)
             .show()
     }
 

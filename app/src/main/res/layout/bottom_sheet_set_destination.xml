@@ -45,7 +45,7 @@
                 android:id="@+id/tvSheetTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Set Home Destination"
+                android:text="@string/set_dest_title_default"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -55,7 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="1-tap navigation shortcut"
+                android:text="@string/set_dest_subtitle"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -110,7 +110,7 @@
                     android:id="@+id/tvOptionMapsTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Google Maps Saved Home"
+                    android:text="@string/set_dest_maps_saved"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -119,7 +119,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Opens your saved Home in Google Maps"
+                    android:text="@string/set_dest_maps_saved_desc"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -168,7 +168,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pin Current GPS Location"
+                    android:text="@string/set_dest_pin_gps"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -177,7 +177,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Locks your phone's live GPS coordinates as destination"
+                    android:text="@string/set_dest_pin_gps_desc"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -227,7 +227,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Custom Landmark or Address"
+                        android:text="@string/set_dest_custom_label"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -240,7 +240,7 @@
                 android:layout_height="52dp"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_obsidian_input"
-                android:hint="e.g. Bandra West, Mumbai"
+                android:hint="@string/set_dest_custom_hint"
                 android:imeOptions="actionDone"
                 android:inputType="textPostalAddress|textCapSentences"
                 android:paddingHorizontal="16dp"
@@ -253,7 +253,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="12dp"
-                android:text="Save Custom Destination"
+                android:text="@string/set_dest_btn_save"
                 android:textColor="@color/on_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -268,7 +268,7 @@
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:text="Cancel"
+        android:text="@string/action_cancel"
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 

@@ -122,7 +122,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Tap to sync"
+                            android:text="@string/subtext_tap_to_sync"
                             android:textColor="@color/wine_red_light"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -151,7 +151,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="TOTAL ODOMETER"
+                            android:text="@string/label_total_odometer"
                             android:textColor="@color/text_tertiary"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -215,7 +215,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="0/8 bars • 0.0L / 12.0L"
+                        android:text="@string/cockpit_fuel_bars_default"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -224,7 +224,7 @@
                         android:id="@+id/tvSyncTimeSubtext"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Not synced yet"
+                        android:text="@string/subtext_not_synced"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -298,7 +298,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Reserve triggers below 2.4L"
+                    android:text="@string/cockpit_reserve_note_default"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -348,7 +348,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="-0.01"
-                            android:text="Disconnected"
+                            android:text="@string/status_disconnected"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -358,7 +358,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Auto-reconnects when ignition turns ON"
+                            android:text="@string/status_auto_reconnect"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -371,7 +371,7 @@
                         android:backgroundTint="@color/wine_red"
                         android:paddingHorizontal="16dp"
                         android:paddingVertical="0dp"
-                        android:text="Scan"
+                        android:text="@string/action_scan"
                         android:textColor="@color/on_primary"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -469,7 +469,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Stream maps-only 800×480 Live Map (works locked) or Cast Google Maps."
+                    android:text="@string/cockpit_tft_wifi_meta"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
 
@@ -486,7 +486,7 @@
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/wine_red"
-                        android:text="HUD Mirror\n(Screen Off)"
+                        android:text="@string/btn_hud_mirror"
                         android:lines="2"
                         android:textColor="@color/on_primary"
                         android:textSize="11sp"
@@ -500,7 +500,7 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/surface_elevated"
-                        android:text="Cast Maps\n(Google Maps)"
+                        android:text="@string/btn_cast_maps"
                         android:lines="2"
                         android:textColor="@color/text_primary"
                         android:textSize="11sp"
@@ -516,7 +516,7 @@
                     android:layout_height="@dimen/btn_height_secondary"
                     android:layout_marginTop="8dp"
                     android:backgroundTint="@color/surface_elevated"
-                    android:text="Pick Wallpaper (JPG / PNG)"
+                    android:text="@string/btn_pick_wallpaper"
                     android:textColor="@color/text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -568,7 +568,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Turn-by-Turn Interceptor Setup"
+                            android:text="@string/title_nav_interceptor_setup"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -577,7 +577,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="PulsarNav needs Android Notification Access to mirror Google Maps, Waze &amp; Android Auto navigation arrows onto your bike cluster."
+                            android:text="@string/desc_nav_interceptor_setup"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -589,7 +589,7 @@
                     android:layout_height="@dimen/btn_height_secondary"
                     android:layout_marginTop="12dp"
                     android:backgroundTint="@color/wine_red"
-                    android:text="Enable Notification Access in Settings"
+                    android:text="@string/btn_enable_notification_access_settings"
                     android:textColor="@color/on_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -648,7 +648,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Navigation Active"
+                            android:text="@string/cockpit_nav_active"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -658,7 +658,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Calculating distance &amp; ETA..."
+                            android:text="@string/cockpit_nav_calculating"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -671,7 +671,7 @@
                         android:backgroundTint="@color/surface_elevated"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="TFT LIVE"
+                        android:text="@string/badge_tft_live"
                         android:textColor="@color/wine_red_light"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -689,7 +689,7 @@
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
-                        android:text="Reroute"
+                        android:text="@string/btn_reroute"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
@@ -699,7 +699,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:layout_marginStart="8dp"
-                        android:text="Stop Route"
+                        android:text="@string/btn_stop_route"
                         android:textColor="@color/wine_red_light"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -738,7 +738,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:text="Find places, routes, fuel stations..."
+                    android:text="@string/search_destinations_hint"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -785,7 +785,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Home"
+                            android:text="@string/label_home_destination"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -827,7 +827,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Work"
+                            android:text="@string/label_work_destination"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -878,7 +878,7 @@
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/surface_elevated"
-                        android:text="Nearest Hospitals"
+                        android:text="@string/btn_nearest_hospitals"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -894,7 +894,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/wine_red_subtle"
-                        android:text="108 / 112 SOS"
+                        android:text="@string/btn_emergency_sos_numbers"
                         android:textColor="@color/wine_red_light"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -929,7 +929,7 @@
                             android:backgroundTint="@color/wine_red_subtle"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="4dp"
-                            android:text="Blood Group --"
+                            android:text="@string/label_blood_group_empty"
                             android:textColor="@color/wine_red_light"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -942,7 +942,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="ICE: Not Configured"
+                            android:text="@string/cockpit_ice_not_configured"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -951,7 +951,7 @@
                             android:id="@+id/tvEditMedicalLink"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Edit"
+                            android:text="@string/action_edit"
                             android:textColor="@color/wine_red_light"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -964,7 +964,7 @@
                         android:layout_marginTop="6dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="Tap to configure ICE emergency contact &amp; info"
+                        android:text="@string/cockpit_ice_tap_configure"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>

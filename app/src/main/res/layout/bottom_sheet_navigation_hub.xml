@@ -45,7 +45,7 @@
                 android:id="@+id/tvNavHubTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TFT Motorcycle Navigation"
+                android:text="@string/nav_hub_title_tft"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -55,7 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Pulsar NS400Z 800×480 Live Map &amp; Cluster TBT"
+                android:text="@string/nav_hub_subtitle_default"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -101,7 +101,7 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@null"
-            android:hint="Search places, or paste/share Maps pin..."
+            android:hint="@string/nav_hub_search_hint"
             android:imeOptions="actionSearch"
             android:inputType="textPostalAddress"
             android:maxLines="1"
@@ -123,7 +123,7 @@
             android:layout_height="28dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="Clear search"
+            android:contentDescription="@string/cd_clear_search"
             android:focusable="true"
             android:padding="5dp"
             android:src="@drawable/ic_close"
@@ -137,7 +137,7 @@
             android:layout_marginStart="2dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="Voice search"
+            android:contentDescription="@string/cd_voice_search"
             android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_mic"
@@ -185,7 +185,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.04"
-                    android:text="COPIED MAPS PIN READY"
+                    android:text="@string/nav_hub_copied_pin_badge"
                     android:textColor="@color/wine_red_light"
                     android:textSize="9sp"
                     android:textStyle="bold" />
@@ -196,7 +196,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Shared Pin"
+                    android:text="@string/nav_hub_shared_pin"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -206,7 +206,7 @@
                 android:id="@+id/tvClipboardRouteAction"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Route →"
+                android:text="@string/nav_hub_route_arrow"
                 android:textColor="@color/wine_red_light"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -284,7 +284,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Home"
+                        android:text="@string/label_home_destination"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -322,7 +322,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Work"
+                        android:text="@string/label_work_destination"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -360,7 +360,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Petrol Pump"
+                        android:text="@string/chip_petrol_pump"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -398,7 +398,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Hospital"
+                        android:text="@string/chip_hospital"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -435,7 +435,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Service Center"
+                        android:text="@string/chip_service_center"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -484,7 +484,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Destination"
+                    android:text="@string/nav_hub_destination"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -497,7 +497,7 @@
                     android:backgroundTint="@color/surface_elevated"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:text="TFT Ready"
+                    android:text="@string/nav_hub_tft_ready"
                     android:textColor="@color/text_secondary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -508,7 +508,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Calculating route..."
+                android:text="@string/nav_hub_calculating"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -526,7 +526,7 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/btn_height_primary"
             android:backgroundTint="@color/wine_red"
-            android:text="Route on TFT Cluster (Live Map)"
+            android:text="@string/nav_hub_btn_start_tft"
             android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -549,7 +549,7 @@
                 android:layout_height="@dimen/btn_height_secondary"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:text="Open in Maps"
+                android:text="@string/nav_hub_btn_open_maps"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
                 app:cornerRadius="@dimen/btn_corner_radius"
@@ -562,7 +562,7 @@
                 android:layout_height="@dimen/btn_height_secondary"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:text="Stop Route"
+                android:text="@string/btn_stop_route"
                 android:textColor="@color/wine_red_light"
                 android:textSize="13sp"
                 android:visibility="gone"
@@ -582,7 +582,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Recent Trips"
+            android:text="@string/nav_hub_recent_trips"
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />

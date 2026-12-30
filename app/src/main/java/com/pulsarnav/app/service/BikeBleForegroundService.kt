@@ -523,13 +523,13 @@ class BikeBleForegroundService : Service {
         try {
             createNotificationChannel()
             val notifContent = when {
-                includeMediaProjection -> "Casting live screen & navigation over TFT Wi-Fi"
+                includeMediaProjection -> getString(com.pulsarnav.app.R.string.fgs_notif_casting)
                 allowLocationOnly && !allowWifiWithoutBt && !hasBtConnect ->
-                    "Tracking GPS route & turn-by-turn navigation"
-                else -> "Maintaining cluster Bluetooth & TFT Wi-Fi link"
+                    getString(com.pulsarnav.app.R.string.fgs_notif_gps)
+                else -> getString(com.pulsarnav.app.R.string.fgs_notif_maintaining)
             }
             val notification = buildNotification(
-                "Pulsar Navigation Active",
+                getString(com.pulsarnav.app.R.string.fgs_notif_title),
                 notifContent
             )
             val manager = getSystemService(NotificationManager::class.java)
@@ -620,7 +620,13 @@ class BikeBleForegroundService : Service {
                 // If service was already running in foreground, do NOT kill it!
                 try {
                     val manager = getSystemService(NotificationManager::class.java)
-                    manager?.notify(NOTIFICATION_ID, buildNotification("Pulsar Navigation Active", "Maintaining cluster connection"))
+                    manager?.notify(
+                        NOTIFICATION_ID,
+                        buildNotification(
+                            getString(com.pulsarnav.app.R.string.fgs_notif_title),
+                            getString(com.pulsarnav.app.R.string.fgs_notif_maintaining_short)
+                        )
+                    )
                 } catch (_: Exception) {}
                 return true
             }
@@ -665,10 +671,10 @@ class BikeBleForegroundService : Service {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Pulsar Navigation Service",
+            getString(com.pulsarnav.app.R.string.fgs_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Keeps Bluetooth connection active with Bajaj Pulsar cluster"
+            description = getString(com.pulsarnav.app.R.string.fgs_channel_desc)
         }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)
@@ -710,14 +716,22 @@ class BikeBleForegroundService : Service {
                 Intent(this, BikeBleForegroundService::class.java).apply { action = ACTION_RECENTER_TFT_MAP },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(com.pulsarnav.app.R.drawable.ic_launcher, "Stop Mirror", stopIntent)
+            builder.addAction(
+                com.pulsarnav.app.R.drawable.ic_launcher,
+                getString(com.pulsarnav.app.R.string.fgs_action_stop_mirror),
+                stopIntent
+            )
             val cycleTitle = when (com.pulsarnav.app.data.AppSettings.getInstance(this).tftMirrorMode) {
-                com.pulsarnav.app.data.AppSettings.TFT_MODE_LIVE_MAP -> "HUD View"
-                com.pulsarnav.app.data.AppSettings.TFT_MODE_HUD -> "Media View"
-                else -> "Map View"
+                com.pulsarnav.app.data.AppSettings.TFT_MODE_LIVE_MAP -> getString(com.pulsarnav.app.R.string.fgs_action_hud_view)
+                com.pulsarnav.app.data.AppSettings.TFT_MODE_HUD -> getString(com.pulsarnav.app.R.string.fgs_action_media_view)
+                else -> getString(com.pulsarnav.app.R.string.fgs_action_map_view)
             }
             builder.addAction(com.pulsarnav.app.R.drawable.ic_launcher, cycleTitle, cycleIntent)
-            builder.addAction(com.pulsarnav.app.R.drawable.ic_launcher, "Recenter", recenterIntent)
+            builder.addAction(
+                com.pulsarnav.app.R.drawable.ic_launcher,
+                getString(com.pulsarnav.app.R.string.fgs_action_recenter),
+                recenterIntent
+            )
         }
 
         return builder.build()

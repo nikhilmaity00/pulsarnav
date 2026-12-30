@@ -49,7 +49,7 @@
                     android:id="@+id/tvRefuelSheetTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Log Refuel"
+                    android:text="@string/btn_log_refuel"
                     android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -59,7 +59,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Edit cost or litres — live sync enabled"
+                    android:text="@string/refuel_sheet_subtitle"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -73,7 +73,7 @@
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="Today"
+                android:text="@string/label_today"
                 android:textColor="@color/text_primary"
                 android:textSize="11sp"
                 app:cornerRadius="10dp"
@@ -156,7 +156,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
-                android:text="Full"
+                android:text="@string/refuel_preset_full"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -172,7 +172,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Local Petrol Price (/ L)"
+            android:hint="@string/refuel_hint_rate"
             app:boxCornerRadiusBottomEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
@@ -201,7 +201,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:hint="Total Paid"
+                android:hint="@string/refuel_hint_cost"
                 app:boxCornerRadiusBottomEnd="12dp"
                 app:boxCornerRadiusBottomStart="12dp"
                 app:boxCornerRadiusTopEnd="12dp"
@@ -223,7 +223,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:hint="Litres (L)"
+                android:hint="@string/refuel_hint_liters"
                 app:boxCornerRadiusBottomEnd="12dp"
                 app:boxCornerRadiusBottomStart="12dp"
                 app:boxCornerRadiusTopEnd="12dp"
@@ -246,7 +246,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Odometer Reading (km)"
+            android:hint="@string/refuel_hint_odo"
             app:boxCornerRadiusBottomEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
@@ -276,7 +276,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Fill Type"
+            android:text="@string/refuel_label_fill_type"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -299,7 +299,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
-                android:text="Full Tank"
+                android:text="@string/refuel_type_full"
                 android:textSize="11sp"
                 app:cornerRadius="10dp" />
 
@@ -312,7 +312,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
-                android:text="At Reserve"
+                android:text="@string/refuel_type_reserve"
                 android:textSize="11sp"
                 app:cornerRadius="10dp" />
 
@@ -325,7 +325,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
-                android:text="Partial"
+                android:text="@string/refuel_type_partial"
                 android:textSize="11sp"
                 app:cornerRadius="10dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -335,7 +335,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Exact tank-to-tank mileage &amp; resets DTE to full tank."
+            android:text="@string/refuel_hint_full_tank"
             android:textColor="@color/text_tertiary"
             android:textSize="11sp" />
 
@@ -346,7 +346,7 @@
             android:layout_height="@dimen/btn_height_primary"
             android:layout_marginTop="16dp"
             android:backgroundTint="@color/wine_red"
-            android:text="Save Refuel"
+            android:text="@string/refuel_btn_save"
             android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -358,7 +358,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="8dp"
-            android:text="Delete Entry"
+            android:text="@string/refuel_btn_delete"
             android:textColor="@color/wine_red_light"
             android:textSize="13sp"
             android:visibility="gone"

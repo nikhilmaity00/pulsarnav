@@ -316,6 +316,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         appSettings = AppSettings.getInstance(this)
+        com.pulsarnav.app.data.AppLanguageManager.syncOnAppStart(appSettings)
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
             if (appSettings.isDarkMode) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
             else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
@@ -372,6 +373,7 @@ class MainActivity : AppCompatActivity() {
         updateSmsRejectUi()
         setupSupportAndAccountDialogs()
         setupFeatureToggles()
+        setupLanguageSelector()
         setupThemeSelector()
         setupQuickNav()
 
@@ -898,16 +900,16 @@ class MainActivity : AppCompatActivity() {
     private fun updateSyncTimeDisplay() {
         val syncMs = appSettings.lastSyncedTimestampMs
         if (syncMs <= 0L) {
-            binding.tabCockpit.tvSyncTimeSubtext.text = "Not synced yet • Tap Recalibrate"
+            binding.tabCockpit.tvSyncTimeSubtext.text = getString(R.string.cockpit_not_synced_tap)
             return
         }
         val elapsedMinutes = ((System.currentTimeMillis() - syncMs) / (60 * 1000)).coerceAtLeast(0)
         val text = when {
-            elapsedMinutes < 1 -> "Synced just now"
-            elapsedMinutes < 60 -> "Synced ${elapsedMinutes}m ago"
+            elapsedMinutes < 1 -> getString(R.string.cockpit_synced_just_now)
+            elapsedMinutes < 60 -> getString(R.string.cockpit_synced_mins_ago, elapsedMinutes.toInt())
             else -> {
-                val sdf = SimpleDateFormat("hh:mm a", Locale.getDefault())
-                "Synced at ${sdf.format(Date(syncMs))}"
+                val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+                getString(R.string.cockpit_synced_at_fmt, sdf.format(Date(syncMs)))
             }
         }
         binding.tabCockpit.tvSyncTimeSubtext.text = text
@@ -939,13 +941,25 @@ class MainActivity : AppCompatActivity() {
 
         if (dteKm <= 0 && fuelPercent <= 0 && filledBars <= 0) {
             binding.tabCockpit.tvProjectedRange.text = "--"
-            binding.tabCockpit.tvDteSubtext.text = "Tap to sync"
-            binding.tabCockpit.tvFuelLevelText.text = "0/${FuelSegmentGauge.TOTAL_SEGMENTS} bars • 0.0L / ${formatDecimal(tankMax)}L"
+            binding.tabCockpit.tvDteSubtext.text = getString(R.string.subtext_tap_to_sync)
+            binding.tabCockpit.tvFuelLevelText.text = getString(
+                R.string.cockpit_fuel_bars_fmt,
+                0,
+                FuelSegmentGauge.TOTAL_SEGMENTS,
+                "0.0",
+                formatDecimal(tankMax)
+            )
             CockpitThemeApplier.applyFuelSegments(this, cockpitFuelSegments, 0, currentTheme, cornerDp = 4)
         } else {
             binding.tabCockpit.tvProjectedRange.text = if (dteKm > 0) dteKm.toString() else "--"
-            binding.tabCockpit.tvDteSubtext.text = "~${formatDecimal(fuelLiters.toDouble())}L in tank"
-            binding.tabCockpit.tvFuelLevelText.text = "${filledBars}/${FuelSegmentGauge.TOTAL_SEGMENTS} bars • ${formatDecimal(fuelLiters.toDouble())}L / ${formatDecimal(tankMax)}L"
+            binding.tabCockpit.tvDteSubtext.text = getString(R.string.cockpit_in_tank_fmt, formatDecimal(fuelLiters.toDouble()))
+            binding.tabCockpit.tvFuelLevelText.text = getString(
+                R.string.cockpit_fuel_bars_fmt,
+                filledBars,
+                FuelSegmentGauge.TOTAL_SEGMENTS,
+                formatDecimal(fuelLiters.toDouble()),
+                formatDecimal(tankMax)
+            )
             CockpitThemeApplier.applyFuelSegments(this, cockpitFuelSegments, filledBars, currentTheme, cornerDp = 4)
         }
 
@@ -957,14 +971,14 @@ class MainActivity : AppCompatActivity() {
         val fuelStats = fuelLogManager.stats.value
         if (fuelStats.averageKmpl > 0.0) {
             val prefix = if (fuelStats.isEstimatedMileage) "~" else ""
-            val suffix = if (fuelStats.isEstimatedMileage) "km/l est." else "km/l avg"
+            val suffix = if (fuelStats.isEstimatedMileage) getString(R.string.cockpit_est_suffix) else getString(R.string.cockpit_avg_suffix)
             binding.tabCockpit.tvHomeMileage.text = "$prefix${formatDecimal(fuelStats.averageKmpl)} $suffix"
         } else {
-            binding.tabCockpit.tvHomeMileage.text = "-- km/l"
+            binding.tabCockpit.tvHomeMileage.text = getString(R.string.cockpit_kmpl_empty)
         }
 
-        binding.tabFuel.tvTankSpecs.text = "${formatDecimal(tankMax)}L Tank Capacity • ${formatDecimal(reserveMax)}L Res"
-        binding.tabCockpit.tvTankReserveNote.text = "Reserve triggers below ${formatDecimal(reserveMax)}L"
+        binding.tabFuel.tvTankSpecs.text = getString(R.string.cockpit_tank_specs_fmt, formatDecimal(tankMax), formatDecimal(reserveMax))
+        binding.tabCockpit.tvTankReserveNote.text = getString(R.string.cockpit_reserve_triggers_fmt, formatDecimal(reserveMax))
         updateSyncTimeDisplay()
     }
 
@@ -1014,16 +1028,20 @@ class MainActivity : AppCompatActivity() {
         val country = appSettings.getActiveCountryProfile()
         val localizedName = VehicleCatalog.getLocalizedBikeName(model, country)
         val consoleLabel = when (appSettings.clusterConsoleType) {
-            AppSettings.CLUSTER_CONSOLE_LCD -> "Segmented LCD"
-            AppSettings.CLUSTER_CONSOLE_TFT -> "Color TFT"
-            else -> if (model.clusterType == ClusterHardwareType.LCD_MONOCHROME_ONLY) "LCD" else "Auto Display"
+            AppSettings.CLUSTER_CONSOLE_LCD -> getString(R.string.setup_cluster_lcd)
+            AppSettings.CLUSTER_CONSOLE_TFT -> getString(R.string.setup_cluster_tft)
+            else -> if (model.clusterType == ClusterHardwareType.LCD_MONOCHROME_ONLY) "LCD" else getString(R.string.acc_auto_display)
         }
 
         binding.tabAccount.tvBikeName.text = localizedName
-        val reg = if (appSettings.bikeRegNumber.isNotBlank()) appSettings.bikeRegNumber else "Add Number Plate"
+        val reg = if (appSettings.bikeRegNumber.isNotBlank()) appSettings.bikeRegNumber else getString(R.string.acc_add_plate)
         binding.tabAccount.tvBikeReg.text = "$reg • ${country.labelTag} ${country.name} • $consoleLabel"
-        binding.tabAccount.tvProfileName.text = appSettings.riderName.ifBlank { "Rider Profile" }
-        binding.tabFuel.tvTankSpecs.text = "${formatDecimal(model.tankCapacityLiters)}L Tank Capacity • ${formatDecimal(model.reserveCapacityLiters)}L Res"
+        binding.tabAccount.tvProfileName.text = appSettings.riderName.ifBlank { getString(R.string.acc_rider_profile) }
+        binding.tabFuel.tvTankSpecs.text = getString(
+            R.string.cockpit_tank_specs_fmt,
+            formatDecimal(model.tankCapacityLiters),
+            formatDecimal(model.reserveCapacityLiters)
+        )
         updateClusterFeatureVisibility()
     }
 
@@ -1039,17 +1057,17 @@ class MainActivity : AppCompatActivity() {
         binding.tabAccount.tvDocumentsSubtext.text = if (appSettings.docRcNumber.isNotBlank() || uploadedCount > 0) {
             "RC ($rc) • Ins ($ins) • PUC ($puc)"
         } else {
-            "Upload RC, Insurance & PUC certificates"
+            getString(R.string.acc_docs_subtext)
         }
         val insStatus = GloveboxExpiryEvaluator.evaluate(hasIns, appSettings.docInsuranceExpiry)
         val pucStatus = GloveboxExpiryEvaluator.evaluate(hasPuc, appSettings.docPucExpiry)
         binding.tabAccount.tvDocumentsBadge.text = when {
             insStatus == GloveboxDocumentStatus.EXPIRED || pucStatus == GloveboxDocumentStatus.EXPIRED ->
-                "$uploadedCount • EXPIRED"
+                "$uploadedCount • ${getString(R.string.glovebox_badge_expired)}"
             insStatus == GloveboxDocumentStatus.EXPIRING_SOON || pucStatus == GloveboxDocumentStatus.EXPIRING_SOON ->
-                "$uploadedCount • EXPIRING"
-            uploadedCount > 0 -> "$uploadedCount Uploaded"
-            else -> "0 Uploaded"
+                "$uploadedCount • ${getString(R.string.glovebox_badge_expiring)}"
+            uploadedCount > 0 -> getString(R.string.acc_docs_uploaded_fmt, uploadedCount)
+            else -> getString(R.string.acc_docs_badge_empty)
         }
     }
 
@@ -1061,13 +1079,18 @@ class MainActivity : AppCompatActivity() {
         val entries = fuelLogManager.entries.value
 
         binding.tabFuel.tvTotalInvestment.text = "%s%.0f".format(currency, totalSpent)
-        binding.tabFuel.tvInvestmentSubtext.text = "%s%.0f Fuel • %s%.0f Service".format(currency, fuelSpent, currency, serviceSpent)
-        binding.tabFuel.tvFuelEntriesCount.text = "${entries.size} refill(s) logged"
+        binding.tabFuel.tvInvestmentSubtext.text = getString(
+            R.string.fuel_investment_sub_fmt,
+            currency,
+            String.format(Locale.US, "%.0f", fuelSpent),
+            String.format(Locale.US, "%.0f", serviceSpent)
+        )
+        binding.tabFuel.tvFuelEntriesCount.text = getString(R.string.fuel_refills_count_fmt, entries.size)
 
         val fuelRatio = if (totalSpent > 0.0) ((fuelSpent / totalSpent) * 100).toInt().coerceIn(0, 100) else 0
         binding.tabFuel.progressFuelInvestment.progress = fuelRatio
         binding.tabFuel.tvFuelRatioCaption.text = if (totalSpent > 0.0) {
-            "Fuel refills account for $fuelRatio% of total bike expenses"
+            getString(R.string.fuel_ratio_caption_fmt, fuelRatio)
         } else {
             ""
         }
@@ -1080,16 +1103,16 @@ class MainActivity : AppCompatActivity() {
         val serviceInterval = MaintenanceManager.SERVICE_INTERVAL_KM
 
         binding.tabSupport.tvSupportTotalInvested.text = String.format(Locale.US, "%s%.0f", currency, totalServiceSpent)
-        binding.tabSupport.tvSupportServiceRecordsCount.text = String.format(Locale.US, "%d service(s) logged", records.size)
+        binding.tabSupport.tvSupportServiceRecordsCount.text = getString(R.string.support_services_count_fmt, records.size)
 
         val maint = maintenanceManager.status.value
         if (maint.isServiceOverdue) {
-            binding.tabSupport.tvSupportServiceRemaining.text = "OVERDUE"
+            binding.tabSupport.tvSupportServiceRemaining.text = getString(R.string.support_status_overdue)
             binding.tabSupport.tvSupportServiceRemainingUnit.visibility = View.GONE
             binding.tabSupport.tvSupportServiceRemaining.setTextColor(ContextCompat.getColor(this, R.color.status_disconnected))
-            binding.tabSupport.tvServiceHistorySummary.text = "Service Overdue • Immediate maintenance required"
+            binding.tabSupport.tvServiceHistorySummary.text = getString(R.string.support_overdue_summary)
             binding.tabSupport.progressSupportService.progress = 100
-            binding.tabSupport.tvSupportHealthNote.text = "Schedule periodic service to maintain engine longevity"
+            binding.tabSupport.tvSupportHealthNote.text = getString(R.string.support_overdue_note)
         } else {
             binding.tabSupport.tvSupportServiceRemaining.text = String.format(Locale.US, "%.0f", maint.serviceRemainingKm.coerceAtLeast(0.0))
             binding.tabSupport.tvSupportServiceRemainingUnit.visibility = View.VISIBLE
@@ -1098,11 +1121,20 @@ class MainActivity : AppCompatActivity() {
             val serviceElapsed = (serviceInterval - maint.serviceRemainingKm.coerceIn(0.0, serviceInterval))
             val serviceProgress = ((serviceElapsed / serviceInterval) * 100).toInt().coerceIn(0, 100)
             binding.tabSupport.progressSupportService.progress = serviceProgress
-            binding.tabSupport.tvServiceHistorySummary.text = "Periodic Service • $serviceProgress% of cycle elapsed"
-            binding.tabSupport.tvSupportHealthNote.text = String.format(Locale.US, "Next routine service due in %.0f km", maint.serviceRemainingKm.coerceAtLeast(0.0))
+            binding.tabSupport.tvServiceHistorySummary.text = getString(R.string.support_cycle_progress_fmt, serviceProgress)
+            binding.tabSupport.tvSupportHealthNote.text = getString(
+                R.string.support_next_routine_fmt,
+                String.format(Locale.US, "%.0f", maint.serviceRemainingKm.coerceAtLeast(0.0))
+            )
         }
-        binding.tabSupport.tvSupportChainRemaining.text = String.format(Locale.US, "Chain Lube: %.0f km left", maint.chainLubeRemainingKm.coerceAtLeast(0.0))
-        binding.tabSupport.tvSupportServiceStatusPill.text = String.format(Locale.US, "%,.0f km Cycle", serviceInterval)
+        binding.tabSupport.tvSupportChainRemaining.text = getString(
+            R.string.support_chain_remaining_fmt,
+            String.format(Locale.US, "%.0f", maint.chainLubeRemainingKm.coerceAtLeast(0.0))
+        )
+        binding.tabSupport.tvSupportServiceStatusPill.text = getString(
+            R.string.support_service_cycle_fmt,
+            String.format(Locale.getDefault(), "%,.0f", serviceInterval)
+        )
 
         updateBikeInvestmentDisplay()
     }
@@ -1136,7 +1168,11 @@ class MainActivity : AppCompatActivity() {
         )
         val btnSave = sheetView.findViewById<MaterialButton>(R.id.btnSaveRecalibration)
 
-        tvFuelSub?.text = "Tap the cluster fuel bar (1–8) or enter liters (Total ${formatDecimal(tankMax.toDouble())}L, Res ${formatDecimal(reserveL.toDouble())}L)"
+        tvFuelSub?.text = getString(
+            R.string.recal_fuel_sub_fmt,
+            formatDecimal(tankMax.toDouble()),
+            formatDecimal(reserveL.toDouble())
+        )
 
         val currentOdo = maintenanceManager.status.value.totalOdometerKm
         val currentDte = appSettings.projectedDteKm
@@ -1155,7 +1191,12 @@ class MainActivity : AppCompatActivity() {
             val filledBars = FuelSegmentGauge.barsForLiters(selectedLiters, tankMax, reserveL)
             CockpitThemeApplier.applyFuelSegments(this, segmentViews, filledBars, currentTheme, cornerDp = 6)
             val displayLiters = selectedLiters.coerceIn(0f, tankMax)
-            tvBarReadout?.text = "$filledBars/${FuelSegmentGauge.TOTAL_SEGMENTS} bars • ~${formatDecimal(displayLiters.toDouble())}L"
+            tvBarReadout?.text = getString(
+                R.string.recal_bar_readout_fmt,
+                filledBars,
+                FuelSegmentGauge.TOTAL_SEGMENTS,
+                formatDecimal(displayLiters.toDouble())
+            )
             tvBarReadout?.setTextColor(
                 if (filledBars == 1) Color.parseColor("#FFB300") else currentTheme.textSecondaryColor
             )
@@ -1750,14 +1791,14 @@ class MainActivity : AppCompatActivity() {
             appSettings.preferredNavApp = AppSettings.NAV_APP_GOOGLE_MAPS
             updateNavAppSelectionUi()
             updateQuickNavButtons()
-            showFeedback("Default navigation app set to Google Maps")
+            showFeedback(getString(R.string.acc_nav_set_gmaps))
         }
         binding.tabAccount.btnNavChooseWaze.setOnClickListener {
             provideHapticFeedback()
             appSettings.preferredNavApp = AppSettings.NAV_APP_WAZE
             updateNavAppSelectionUi()
             updateQuickNavButtons()
-            showFeedback("Default navigation app set to Waze")
+            showFeedback(getString(R.string.acc_nav_set_waze))
         }
     }
 
@@ -1768,7 +1809,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val tvInfo = TextView(this).apply {
-            text = "Edit your motorcycle registration and specs:"
+            text = getString(R.string.dlg_edit_bike_desc)
             setTextColor(currentTheme.textSecondaryColor)
             textSize = 12f
             setPadding(0, 0, 0, 16)
@@ -1777,7 +1818,7 @@ class MainActivity : AppCompatActivity() {
 
         // Bike Name
         val tvNameLabel = TextView(this).apply {
-            text = "Motorcycle Name / Nickname:"
+            text = getString(R.string.dlg_bike_name_label)
             setTextColor(currentTheme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1789,19 +1830,19 @@ class MainActivity : AppCompatActivity() {
 
         // Registration Number (Plate)
         val tvRegLabel = TextView(this).apply {
-            text = "\nRegistration Number (Plate):"
+            text = "\n${getString(R.string.dlg_bike_plate_label)}"
             setTextColor(currentTheme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         layout.addView(tvRegLabel)
 
-        val etReg = createThemedEditText(hintText = "e.g. MH02GC2593", initialText = appSettings.bikeRegNumber)
+        val etReg = createThemedEditText(hintText = "e.g. ABC1D23", initialText = appSettings.bikeRegNumber)
         layout.addView(etReg)
 
         // Model / Spec
         val tvSpecLabel = TextView(this).apply {
-            text = "\nModel & Spec Details:"
+            text = "\n${getString(R.string.dlg_bike_spec_label)}"
             setTextColor(currentTheme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1814,9 +1855,9 @@ class MainActivity : AppCompatActivity() {
         val scrollView: View = ScrollView(this).apply { addView(layout) }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Edit Motorcycle Details")
+            .setTitle(getString(R.string.dlg_edit_bike_title))
             .setView(scrollView)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.action_save)) { _, _ ->
                 val name = etName.text.toString().trim()
                 val reg = etReg.text.toString().trim()
                 val spec = etSpec.text.toString().trim()
@@ -1831,9 +1872,9 @@ class MainActivity : AppCompatActivity() {
                 updateBikeInfoDisplay()
                 updateDocumentsSummary()
                 recordSyncTime()
-                showFeedback("Motorcycle details updated!")
+                showFeedback(getString(R.string.msg_bike_updated))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -1844,7 +1885,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val tvInfo = TextView(this).apply {
-            text = "Edit your rider profile name and contact number:"
+            text = getString(R.string.dlg_edit_profile_desc)
             setTextColor(currentTheme.textSecondaryColor)
             textSize = 12f
             setPadding(0, 0, 0, 16)
@@ -1852,7 +1893,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(tvInfo)
 
         val tvNameLabel = TextView(this).apply {
-            text = "Rider Name:"
+            text = getString(R.string.dlg_rider_name_label)
             setTextColor(currentTheme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1863,7 +1904,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(etName)
 
         val tvPhoneLabel = TextView(this).apply {
-            text = "\nPhone Number:"
+            text = "\n${getString(R.string.dlg_rider_phone_label)}"
             setTextColor(currentTheme.textPrimaryColor)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1871,7 +1912,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(tvPhoneLabel)
 
         val etPhone = createThemedEditText(
-            hintText = "e.g. +91 98765 43210",
+            hintText = "e.g. +55 11 98765-4321",
             initialText = appSettings.riderPhone,
             inputTypeFlags = android.text.InputType.TYPE_CLASS_PHONE
         )
@@ -1880,9 +1921,9 @@ class MainActivity : AppCompatActivity() {
         val scrollView: View = ScrollView(this).apply { addView(layout) }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Edit Rider Profile")
+            .setTitle(getString(R.string.dlg_edit_profile_title))
             .setView(scrollView)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.action_save)) { _, _ ->
                 val name = etName.text.toString().trim()
                 val phone = etPhone.text.toString().trim()
 
@@ -1891,7 +1932,7 @@ class MainActivity : AppCompatActivity() {
 
                 updateBikeInfoDisplay()
                 recordSyncTime()
-                showFeedback("Profile updated!")
+                showFeedback(getString(R.string.msg_profile_updated))
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -2447,7 +2488,7 @@ class MainActivity : AppCompatActivity() {
         val phones = entries.keys.toList()
         val options = entries.values.toTypedArray()
         MaterialAlertDialogBuilder(this)
-            .setTitle("Emergency Roadside Assistance (${country.name})")
+            .setTitle(getString(R.string.dlg_rsa_title_country_fmt, country.name))
             .setItems(options) { _, which ->
                 provideHapticFeedback()
                 val phone = phones.getOrNull(which) ?: country.sosNumber
@@ -2458,7 +2499,7 @@ class MainActivity : AppCompatActivity() {
                     showFeedback("Could not open dialer for $phone", isAlert = true)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -2468,7 +2509,7 @@ class MainActivity : AppCompatActivity() {
         val bikeTitle = VehicleCatalog.getLocalizedBikeName(model, country)
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("$bikeTitle Quick Handbook")
+            .setTitle(getString(R.string.dlg_manual_title_handbook_fmt, bikeTitle))
             .setMessage(
                 "ENGINE & TRANSMISSION:\n" +
                 "• ${model.engineSpec}\n\n" +
@@ -2490,8 +2531,8 @@ class MainActivity : AppCompatActivity() {
                 "• Ambulance: ${country.ambulanceNumber} • Police: ${country.policeNumber}\n" +
                 "• Roadside Assistance: ${country.roadsideAssistance}"
             )
-            .setPositiveButton("Got It", null)
-            .setNeutralButton("Change Model") { _, _ ->
+            .setPositiveButton(getString(R.string.dlg_manual_got_it), null)
+            .setNeutralButton(getString(R.string.dlg_manual_change_model)) { _, _ ->
                 provideHapticFeedback()
                 showVehicleSetupBottomSheet()
             }
@@ -2500,13 +2541,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun showSupportIssueDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("PulsarNav Support & Diagnostic Logs")
-            .setMessage("All Turn-by-Turn GATT packets and Bluetooth logs are stored locally. Would you like to share a diagnostic log or report an issue on GitHub?")
-            .setPositiveButton("Report on GitHub") { _, _ ->
+            .setTitle(getString(R.string.dlg_support_title))
+            .setMessage(getString(R.string.dlg_support_msg))
+            .setPositiveButton(getString(R.string.dlg_support_report_github)) { _, _ ->
                 provideHapticFeedback()
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Az-har/pulsarnav/issues")))
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(getString(R.string.action_close), null)
             .show()
     }
 
@@ -2623,6 +2664,32 @@ class MainActivity : AppCompatActivity() {
         return CockpitThemePalette.getThemeDefinition(themeKey, isLight, r, g, b)
     }
 
+    private fun setupLanguageSelector() {
+        val selectLanguage = { tag: String ->
+            provideHapticFeedback()
+            appSettings.activeTabKey = AppSettings.TAB_ACCOUNT
+            val changed = com.pulsarnav.app.data.AppLanguageManager.applyLanguage(appSettings, tag)
+            if (!changed) {
+                applyTheme(appSettings.appTheme)
+                val label = when (tag) {
+                    com.pulsarnav.app.data.AppLanguageManager.LANG_EN -> getString(R.string.lang_option_english)
+                    com.pulsarnav.app.data.AppLanguageManager.LANG_PT_BR -> getString(R.string.lang_option_pt_br)
+                    else -> getString(R.string.lang_option_system)
+                }
+                showFeedback(getString(R.string.msg_language_already_active, label))
+            }
+        }
+        binding.tabAccount.btnLangSystem.setOnClickListener {
+            selectLanguage(com.pulsarnav.app.data.AppLanguageManager.LANG_SYSTEM)
+        }
+        binding.tabAccount.btnLangEnglish.setOnClickListener {
+            selectLanguage(com.pulsarnav.app.data.AppLanguageManager.LANG_EN)
+        }
+        binding.tabAccount.btnLangPtBr.setOnClickListener {
+            selectLanguage(com.pulsarnav.app.data.AppLanguageManager.LANG_PT_BR)
+        }
+    }
+
     private fun setupThemeSelector() {
         binding.tabAccount.btnModeDark.setOnClickListener {
             provideHapticFeedback()
@@ -2632,7 +2699,7 @@ class MainActivity : AppCompatActivity() {
                 androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES)
             } else {
                 applyTheme(appSettings.appTheme)
-                showFeedback("Dark mode active")
+                showFeedback(getString(R.string.theme_dark_active))
             }
         }
         binding.tabAccount.btnModeLight.setOnClickListener {
@@ -2643,44 +2710,49 @@ class MainActivity : AppCompatActivity() {
                 androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO)
             } else {
                 applyTheme(appSettings.appTheme)
-                showFeedback("Light mode active")
+                showFeedback(getString(R.string.theme_light_active))
             }
         }
 
         binding.tabAccount.cardThemeWineRed.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_WINE_RED)
-            showFeedback("Wine Red theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_wine_red)))
         }
         binding.tabAccount.cardThemeAmoled.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_AMOLED)
-            showFeedback(if (appSettings.isDarkMode) "AMOLED Pure Black active" else "Pearl Minimal active")
+            showFeedback(
+                getString(
+                    R.string.theme_active_fmt,
+                    if (appSettings.isDarkMode) getString(R.string.theme_pure_oled_black) else getString(R.string.theme_pearl_minimal)
+                )
+            )
         }
         binding.tabAccount.cardThemeStealth.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_STEALTH)
-            showFeedback("Stealth Mono theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_stealth_mono)))
         }
         binding.tabAccount.cardThemeAmber.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_AMBER)
-            showFeedback("Neon Amber theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_neon_amber)))
         }
         binding.tabAccount.cardThemeMint.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_MINT)
-            showFeedback("Hyper Mint theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_hyper_mint)))
         }
         binding.tabAccount.cardThemeBlue.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_BLUE)
-            showFeedback("Liquid Blue theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_liquid_blue)))
         }
         binding.tabAccount.cardThemeCustom.setOnClickListener {
             provideHapticFeedback()
             applyTheme(AppSettings.THEME_CUSTOM)
-            showFeedback("Custom RGB theme active")
+            showFeedback(getString(R.string.theme_active_fmt, getString(R.string.theme_custom_rgb)))
         }
 
         // Initialize SeekBars and Custom RGB values
@@ -3014,7 +3086,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateNavAppSelectionUi() {
         val isWaze = appSettings.preferredNavApp == AppSettings.NAV_APP_WAZE
         if (isWaze) {
-            binding.tabAccount.tvNavAppCurrentStatus.text = "Currently: Waze (Turn-by-turn routing active)"
+            binding.tabAccount.tvNavAppCurrentStatus.text = getString(R.string.acc_nav_currently_waze)
             binding.tabAccount.btnNavChooseWaze.backgroundTintList = ColorStateList.valueOf(currentTheme.subtleColor)
             binding.tabAccount.btnNavChooseWaze.setTextColor(currentTheme.accentColor)
             binding.tabAccount.btnNavChooseWaze.strokeColor = ColorStateList.valueOf(currentTheme.borderColor)
@@ -3023,7 +3095,7 @@ class MainActivity : AppCompatActivity() {
             binding.tabAccount.btnNavChooseGmaps.setTextColor(currentTheme.textSecondaryColor)
             binding.tabAccount.btnNavChooseGmaps.strokeColor = ColorStateList.valueOf(currentTheme.cardBorderColor)
         } else {
-            binding.tabAccount.tvNavAppCurrentStatus.text = "Currently: Google Maps (Two-Wheeler routing active)"
+            binding.tabAccount.tvNavAppCurrentStatus.text = getString(R.string.acc_nav_currently_gmaps)
             binding.tabAccount.btnNavChooseGmaps.backgroundTintList = ColorStateList.valueOf(currentTheme.subtleColor)
             binding.tabAccount.btnNavChooseGmaps.setTextColor(currentTheme.accentColor)
             binding.tabAccount.btnNavChooseGmaps.strokeColor = ColorStateList.valueOf(currentTheme.borderColor)
@@ -3038,19 +3110,19 @@ class MainActivity : AppCompatActivity() {
         val home = appSettings.homeAddress
         val work = appSettings.workAddress
         val isWaze = appSettings.preferredNavApp == AppSettings.NAV_APP_WAZE
-        val defaultHomeLabel = if (isWaze) "Waze Saved Home" else "Google Maps Saved Home"
-        val defaultWorkLabel = if (isWaze) "Waze Saved Work" else "Google Maps Saved Work"
+        val defaultHomeLabel = if (isWaze) getString(R.string.quicknav_waze_home) else getString(R.string.set_dest_maps_saved)
+        val defaultWorkLabel = if (isWaze) getString(R.string.quicknav_waze_work) else getString(R.string.quicknav_gmaps_work)
 
-        binding.tabCockpit.tvQuickHomeTitle.text = "Home"
-        binding.tabCockpit.tvQuickWorkTitle.text = "Work"
+        binding.tabCockpit.tvQuickHomeTitle.text = getString(R.string.label_home_destination)
+        binding.tabCockpit.tvQuickWorkTitle.text = getString(R.string.label_work_destination)
 
         val displayHome = if (home.isNotBlank() && !home.equals("Home", ignoreCase = true)) home else defaultHomeLabel
         val displayWork = if (work.isNotBlank() && !work.equals("Work", ignoreCase = true)) work else defaultWorkLabel
         val fav = appSettings.favPlaceAddress.trim()
-        val displayFav = fav.ifBlank { "Not configured (optional 3rd cluster favorite)" }
-        binding.tabAccount.tvSettingsHome.text = "Home: $displayHome"
-        binding.tabAccount.tvSettingsWork.text = "Work: $displayWork"
-        binding.tabAccount.tvSettingsFavPlace.text = "Favorite: $displayFav"
+        val displayFav = fav.ifBlank { getString(R.string.quicknav_fav_not_configured) }
+        binding.tabAccount.tvSettingsHome.text = getString(R.string.acc_quick_home_fmt, displayHome)
+        binding.tabAccount.tvSettingsWork.text = getString(R.string.acc_quick_work_fmt, displayWork)
+        binding.tabAccount.tvSettingsFavPlace.text = getString(R.string.acc_quick_fav_fmt, displayFav)
     }
 
     private fun provideHapticFeedback() {
@@ -3322,6 +3394,7 @@ class MainActivity : AppCompatActivity() {
         updateTelephonyPermissionsUi()
         updateSmsRejectUi()
         applyTheme(appSettings.appTheme)
+        com.pulsarnav.app.data.AppLanguageManager.applyLanguage(appSettings, appSettings.appLanguage)
     }
 
     private fun setupAccountAccordions() {
@@ -3374,9 +3447,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnCheck.isEnabled = false
-            btnCheck.text = "Checking..."
+            btnCheck.text = getString(R.string.update_btn_checking)
             tvStatus.visibility = View.VISIBLE
-            tvStatus.text = "Checking GitHub releases..."
+            tvStatus.text = getString(R.string.update_checking)
             tvStatus.setTextColor(currentTheme.textSecondaryColor)
 
             lifecycleScope.launch {
@@ -3386,23 +3459,23 @@ class MainActivity : AppCompatActivity() {
                     is UpdateCheckResult.UpdateAvailable -> {
                         appSettings.lastUpdateCheckMs = System.currentTimeMillis()
                         pendingDownloadUrl = result.downloadUrl
-                        btnCheck.text = "Download v${result.latestVersion}"
+                        btnCheck.text = getString(R.string.update_btn_download_ver_fmt, result.latestVersion)
                         CockpitThemeApplier.stylePrimaryFilledButton(btnCheck, currentTheme)
-                        tvStatus.text = "Update available: v${result.latestVersion} (installed v${result.currentVersion}). Tap to download."
+                        tvStatus.text = getString(R.string.update_available_detail_fmt, result.latestVersion, result.currentVersion)
                         tvStatus.setTextColor(currentTheme.accentColor)
                         showInAppUpdatePopup(result)
                     }
                     is UpdateCheckResult.UpToDate -> {
                         appSettings.lastUpdateCheckMs = System.currentTimeMillis()
-                        btnCheck.text = "Check for Updates"
+                        btnCheck.text = getString(R.string.acc_btn_check_updates)
                         CockpitThemeApplier.styleSubtleOutlinedButton(btnCheck, currentTheme)
-                        tvStatus.text = "Up to date (v${result.latestVersion})."
+                        tvStatus.text = getString(R.string.update_up_to_date_fmt, result.latestVersion)
                         tvStatus.setTextColor(currentTheme.textSecondaryColor)
                     }
                     is UpdateCheckResult.Error -> {
-                        btnCheck.text = "Check for Updates"
+                        btnCheck.text = getString(R.string.acc_btn_check_updates)
                         CockpitThemeApplier.styleSubtleOutlinedButton(btnCheck, currentTheme)
-                        tvStatus.text = "Update check failed: ${result.message}"
+                        tvStatus.text = getString(R.string.update_failed_fmt, result.message)
                         tvStatus.setTextColor(currentTheme.textTertiaryColor)
                     }
                 }
@@ -3443,26 +3516,23 @@ class MainActivity : AppCompatActivity() {
     private fun showInAppUpdatePopup(result: UpdateCheckResult.UpdateAvailable) {
         if (isFinishing || isDestroyed) return
         MaterialAlertDialogBuilder(this)
-            .setTitle("Update Available (v${result.latestVersion})")
-            .setMessage(
-                "A newer PulsarNav release is available (installed v${result.currentVersion}).\n\n" +
-                    "Download the latest APK now or mute this reminder."
-            )
-            .setPositiveButton("Update") { _, _ ->
+            .setTitle(getString(R.string.update_popup_title_ver_fmt, result.latestVersion))
+            .setMessage(getString(R.string.update_popup_msg_fmt, result.currentVersion))
+            .setPositiveButton(getString(R.string.update_popup_btn_update)) { _, _ ->
                 cancelUpdateNotification()
                 openDownloadUrlInBrowser(result.downloadUrl)
             }
-            .setNeutralButton("Silent 1 Day") { _, _ ->
+            .setNeutralButton(getString(R.string.update_popup_btn_snooze)) { _, _ ->
                 appSettings.updateSnoozeUntilMs =
                     System.currentTimeMillis() + AppUpdateChecker.DAILY_CHECK_INTERVAL_MS
                 cancelUpdateNotification()
-                showFeedback("Update reminder snoozed for 24 hours")
+                showFeedback(getString(R.string.update_snoozed_msg))
             }
-            .setNegativeButton("Silent Forever") { _, _ ->
+            .setNegativeButton(getString(R.string.update_popup_btn_disable)) { _, _ ->
                 appSettings.isAutoUpdateCheckEnabled = false
                 binding.tabAccount.switchAutoUpdateCheck.isChecked = false
                 cancelUpdateNotification()
-                showFeedback("Auto-update check disabled")
+                showFeedback(getString(R.string.update_disabled_msg))
             }
             .show()
     }
@@ -3551,9 +3621,9 @@ class MainActivity : AppCompatActivity() {
         val diag = GoogleMapsNotificationListener.diagnostics.value
         binding.tabCockpit.cardNotificationPermissionBanner.visibility = if (granted) View.GONE else View.VISIBLE
         binding.tabAccount.tvNotificationAccessStatus.text = when {
-            !granted -> "Action Required (Tap to Enable)"
-            diag.mapsActiveInShade -> "Active • Live Maps notification detected"
-            else -> "Listener ON • Tap for Maps channel & TBT fix"
+            !granted -> getString(R.string.acc_notif_action_required)
+            diag.mapsActiveInShade -> getString(R.string.acc_notif_active_detected)
+            else -> getString(R.string.acc_notif_listener_on)
         }
         binding.tabAccount.tvNotificationAccessStatus.setTextColor(
             ContextCompat.getColor(this, if (granted) R.color.mint_accent else R.color.amber_accent)
@@ -3581,16 +3651,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         } else {
-            showFeedback("Background execution is already unrestricted")
+            showFeedback(getString(R.string.acc_battery_already_unrestricted))
         }
     }
 
     private fun updateBatteryOptimizationUi() {
         val isUnrestricted = isBatteryOptimizationIgnored()
         binding.tabAccount.tvBatteryOptimizationStatus.text = if (isUnrestricted) {
-            "Unrestricted (Protected in background)"
+            getString(R.string.acc_battery_unrestricted_full)
         } else {
-            "Optimized (Tap to allow unrestricted background)"
+            getString(R.string.acc_battery_optimized_tap)
         }
         binding.tabAccount.tvBatteryOptimizationStatus.setTextColor(
             ContextCompat.getColor(
@@ -4125,8 +4195,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateFuelPriceUi() {
         val currSymbol = appSettings.currentCurrencySymbol
-        binding.tabFuel.tvFuelPriceTitle.text = String.format(Locale.US, "Fuel Price: %s%.2f / L", currSymbol, appSettings.petrolPricePerLiter)
-        binding.tabFuel.tvFuelPriceCountrySubtitle.text = "Tap to update default ${appSettings.currentCurrencyCode} rate"
+        binding.tabFuel.tvFuelPriceTitle.text = getString(
+            R.string.fuel_price_fmt,
+            currSymbol,
+            String.format(Locale.US, "%.2f", appSettings.petrolPricePerLiter)
+        )
+        binding.tabFuel.tvFuelPriceCountrySubtitle.text = getString(
+            R.string.fuel_price_country_sub_fmt,
+            appSettings.currentCurrencyCode
+        )
         binding.tabFuel.tvFuelPriceTitle.setTextColor(currentTheme.textPrimaryColor)
         binding.tabFuel.tvFuelPriceCountrySubtitle.setTextColor(currentTheme.textSecondaryColor)
         binding.tabFuel.tvEditFuelPriceAction.setTextColor(currentTheme.accentColor)
@@ -4144,9 +4221,9 @@ class MainActivity : AppCompatActivity() {
             addView(input)
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle("Set Local Fuel Price ($currSymbol / Litre)")
+            .setTitle(getString(R.string.fuel_price_dialog_title_fmt, currSymbol))
             .setView(container)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.action_save)) { _, _ ->
                 val p = parseDecimal(input.text)
                 if (p != null && p > 0.0) {
                     appSettings.petrolPricePerLiter = p
@@ -4594,12 +4671,9 @@ class MainActivity : AppCompatActivity() {
             styleOptionButton(btnClusterTft, selectedConsoleType == AppSettings.CLUSTER_CONSOLE_TFT)
             styleOptionButton(btnClusterAuto, selectedConsoleType == AppSettings.CLUSTER_CONSOLE_AUTO)
             tvClusterTypeHint?.text = when (selectedConsoleType) {
-                AppSettings.CLUSTER_CONSOLE_LCD ->
-                    "Segmented LCD mode — shows BLE turn-by-turn & calls and hides unused 2026 TFT Wi-Fi features."
-                AppSettings.CLUSTER_CONSOLE_TFT ->
-                    "Color TFT mode — unlocks 800×480 Wi-Fi Live Map, HUD Mirror, Cast & Phonebook sync."
-                else ->
-                    "Auto-Detect — shows TFT features when available and adapts once connected over BLE."
+                AppSettings.CLUSTER_CONSOLE_LCD -> getString(R.string.setup_hint_lcd)
+                AppSettings.CLUSTER_CONSOLE_TFT -> getString(R.string.setup_hint_tft)
+                else -> getString(R.string.setup_hint_auto)
             }
         }
         updateClusterButtons()
@@ -4651,13 +4725,13 @@ class MainActivity : AppCompatActivity() {
             val model = VehicleCatalog.MODELS[mIdx]
             val bikeDisplayName = VehicleCatalog.getLocalizedBikeName(model, country)
 
-            tvPreviewTitle?.text = "$bikeDisplayName Specs Preview"
+            tvPreviewTitle?.text = getString(R.string.setup_preview_title_fmt, bikeDisplayName)
             tvPreviewTitle?.setTextColor(currentTheme.accentColor)
             tvPreviewEngine?.text = model.engineSpec
-            tvPreviewFrontTire?.text = "${model.coldTireFrontPsiSolo} PSI (Solo) • ${model.coldTireFrontPsiPillion} PSI (Pillion)\n${model.tireFrontSize}"
-            tvPreviewRearTire?.text = "${model.coldTireRearPsiSolo} PSI (Solo) • ${model.coldTireRearPsiPillion} PSI (Pillion)\n${model.tireRearSize}"
-            tvPreviewTank?.text = "${model.tankCapacityLiters} L (Reserve: ${model.reserveCapacityLiters} L)"
-            tvPreviewSos?.text = "${country.sosNumber} (${country.name} SOS)"
+            tvPreviewFrontTire?.text = "${getString(R.string.setup_front_tire_fmt, model.coldTireFrontPsiSolo)}\n${model.tireFrontSize}"
+            tvPreviewRearTire?.text = "${getString(R.string.setup_rear_tire_fmt, model.coldTireRearPsiSolo, model.coldTireRearPsiPillion)}\n${model.tireRearSize}"
+            tvPreviewTank?.text = getString(R.string.setup_tank_fmt, formatDecimal(model.tankCapacityLiters), formatDecimal(model.reserveCapacityLiters))
+            tvPreviewSos?.text = getString(R.string.setup_sos_fmt, country.sosNumber, country.name)
         }
 
         var ignoreInitialModelSelect = true
@@ -4707,7 +4781,7 @@ class MainActivity : AppCompatActivity() {
                 AppSettings.CLUSTER_CONSOLE_TFT -> " • TFT"
                 else -> ""
             }
-            showFeedback("Configured for $bikeDisplayName (${country.name}$consoleTag)")
+            showFeedback(getString(R.string.setup_saved_fmt, bikeDisplayName, "${country.name}$consoleTag"))
             sheet.dismiss()
         }
 
@@ -4723,21 +4797,21 @@ class MainActivity : AppCompatActivity() {
                         stopStatusDotPulse(binding.tabCockpit.viewStatusDot)
                         stopStatusDotPulse(binding.viewTopConnectionDot)
                         binding.tabCockpit.viewStatusDot.backgroundTintList = ColorStateList.valueOf(currentTheme.accentColor)
-                        binding.tabCockpit.tvConnectionStatus.text = "Disconnected"
+                        binding.tabCockpit.tvConnectionStatus.text = getString(R.string.status_disconnected)
                         binding.tabCockpit.tvConnectionStatus.setTextColor(currentTheme.textPrimaryColor)
                         binding.tabCockpit.tvSubStatus.text = if (bleManager.isAutoConnectEnabled) {
-                            "Auto-connect active • waiting for bike"
+                            getString(R.string.status_autoconnect_active)
                         } else {
-                            "Auto-connect paused • tap Scan to connect"
+                            getString(R.string.status_autoconnect_paused)
                         }
                         binding.tabCockpit.tvSubStatus.setTextColor(currentTheme.textSecondaryColor)
-                        binding.tabCockpit.btnScan.text = "Scan"
+                        binding.tabCockpit.btnScan.text = getString(R.string.action_scan)
                         binding.tabCockpit.btnScan.backgroundTintList = ColorStateList.valueOf(currentTheme.primaryColor)
                         binding.tabCockpit.btnScan.setTextColor(currentTheme.onPrimaryColor)
                         binding.tabCockpit.rvDeviceList.visibility = View.VISIBLE
 
                         binding.viewTopConnectionDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_disconnected)
-                        binding.tvTopConnectionStatus.text = "OFFLINE"
+                        binding.tvTopConnectionStatus.text = getString(R.string.status_offline)
                         binding.tvTopConnectionStatus.setTextColor(currentTheme.textTertiaryColor)
                         updateClusterFeatureVisibility()
                     }
@@ -4745,33 +4819,33 @@ class MainActivity : AppCompatActivity() {
                         startStatusDotPulse(binding.tabCockpit.viewStatusDot)
                         startStatusDotPulse(binding.viewTopConnectionDot)
                         binding.tabCockpit.viewStatusDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_scanning)
-                        binding.tabCockpit.tvConnectionStatus.text = "Searching for bike..."
+                        binding.tabCockpit.tvConnectionStatus.text = getString(R.string.status_searching_bike)
                         binding.tabCockpit.tvConnectionStatus.setTextColor(currentTheme.textPrimaryColor)
-                        binding.tabCockpit.tvSubStatus.text = "Auto-scanning • ensure bike ignition is ON"
+                        binding.tabCockpit.tvSubStatus.text = getString(R.string.status_autoscanning_ignition)
                         binding.tabCockpit.tvSubStatus.setTextColor(currentTheme.textSecondaryColor)
-                        binding.tabCockpit.btnScan.text = "Stop"
+                        binding.tabCockpit.btnScan.text = getString(R.string.btn_stop_scan)
                         binding.tabCockpit.btnScan.backgroundTintList = ColorStateList.valueOf(currentTheme.primaryColor)
                         binding.tabCockpit.btnScan.setTextColor(currentTheme.onPrimaryColor)
                         binding.tabCockpit.rvDeviceList.visibility = View.VISIBLE
 
                         binding.viewTopConnectionDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_scanning)
-                        binding.tvTopConnectionStatus.text = "SEARCHING"
+                        binding.tvTopConnectionStatus.text = getString(R.string.status_top_searching)
                         binding.tvTopConnectionStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_scanning))
                     }
                     is BleConnectionState.Connecting -> {
                         startStatusDotPulse(binding.tabCockpit.viewStatusDot)
                         startStatusDotPulse(binding.viewTopConnectionDot)
                         binding.tabCockpit.viewStatusDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_scanning)
-                        binding.tabCockpit.tvConnectionStatus.text = "Connecting..."
+                        binding.tabCockpit.tvConnectionStatus.text = getString(R.string.status_connecting)
                         binding.tabCockpit.tvConnectionStatus.setTextColor(currentTheme.textPrimaryColor)
                         binding.tabCockpit.tvSubStatus.text = state.deviceName
                         binding.tabCockpit.tvSubStatus.setTextColor(currentTheme.textSecondaryColor)
-                        binding.tabCockpit.btnScan.text = "Cancel"
+                        binding.tabCockpit.btnScan.text = getString(R.string.action_cancel)
                         binding.tabCockpit.btnScan.backgroundTintList = ColorStateList.valueOf(currentTheme.subtleColor)
                         binding.tabCockpit.btnScan.setTextColor(currentTheme.accentColor)
 
                         binding.viewTopConnectionDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_scanning)
-                        binding.tvTopConnectionStatus.text = "CONNECTING"
+                        binding.tvTopConnectionStatus.text = getString(R.string.status_top_connecting)
                         binding.tvTopConnectionStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_scanning))
                     }
                     is BleConnectionState.Connected -> {
@@ -4781,18 +4855,18 @@ class MainActivity : AppCompatActivity() {
                         val isTft = bleManager.isConnectedToTftCluster()
                         val clusterTypeLabel = if (isTft) "TFT" else "LCD"
                         binding.tabCockpit.viewStatusDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_connected)
-                        binding.tabCockpit.tvConnectionStatus.text = "Connected ($clusterTypeLabel) • ${state.deviceName}"
+                        binding.tabCockpit.tvConnectionStatus.text = getString(R.string.status_connected_cluster_fmt, clusterTypeLabel, state.deviceName)
                         binding.tabCockpit.tvConnectionStatus.setTextColor(currentTheme.textPrimaryColor)
-                        binding.tabCockpit.tvSubStatus.text = "Cluster synced (${state.address})"
+                        binding.tabCockpit.tvSubStatus.text = getString(R.string.status_cluster_synced_fmt, state.address)
                         binding.tabCockpit.tvSubStatus.setTextColor(currentTheme.textSecondaryColor)
-                        binding.tabCockpit.btnScan.text = "Disconnect"
+                        binding.tabCockpit.btnScan.text = getString(R.string.action_disconnect)
                         binding.tabCockpit.btnScan.backgroundTintList = ColorStateList.valueOf(currentTheme.subtleColor)
                         binding.tabCockpit.btnScan.setTextColor(currentTheme.accentColor)
                         binding.tabCockpit.rvDeviceList.visibility = View.GONE
                         updateClusterFeatureVisibility()
 
                         binding.viewTopConnectionDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_connected)
-                        binding.tvTopConnectionStatus.text = if (isTft) "TFT CONNECTED" else "LCD CONNECTED"
+                        binding.tvTopConnectionStatus.text = if (isTft) getString(R.string.status_top_tft_connected) else getString(R.string.status_top_lcd_connected)
                         binding.tvTopConnectionStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_connected))
 
                         recordSyncTime()
@@ -4802,12 +4876,12 @@ class MainActivity : AppCompatActivity() {
                         stopStatusDotPulse(binding.viewTopConnectionDot)
                         binding.tabCockpit.viewStatusDot.backgroundTintList = ColorStateList.valueOf(currentTheme.accentColor)
                         binding.tabCockpit.tvConnectionStatus.text = state.message
-                        binding.tabCockpit.btnScan.text = "Scan"
+                        binding.tabCockpit.btnScan.text = getString(R.string.action_scan)
                         binding.tabCockpit.btnScan.backgroundTintList = ColorStateList.valueOf(currentTheme.primaryColor)
                         binding.tabCockpit.btnScan.setTextColor(currentTheme.onPrimaryColor)
 
                         binding.viewTopConnectionDot.backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.status_disconnected)
-                        binding.tvTopConnectionStatus.text = "OFFLINE"
+                        binding.tvTopConnectionStatus.text = getString(R.string.status_offline)
                         binding.tvTopConnectionStatus.setTextColor(currentTheme.textTertiaryColor)
                         updateClusterFeatureVisibility()
                     }
@@ -4948,14 +5022,14 @@ class MainActivity : AppCompatActivity() {
                     else -> "Switch to\nLive Map"
                 }
                 binding.tabCockpit.btnToggleTftHudMirror.text = when {
-                    isHeadlessActive -> "Stop Mirror"
+                    isHeadlessActive -> getString(R.string.tft_btn_stop_mirror)
                     isScreenCastActive -> switchToLabel
                     else -> prefIdleBtn
                 }
                 binding.tabCockpit.btnCastLiveScreen.text = when {
-                    isScreenCastActive -> "Stop Cast"
-                    isHeadlessActive -> "Switch to\nScreen Cast"
-                    else -> "Cast Google Maps\n(Screen Mirror)"
+                    isScreenCastActive -> getString(R.string.tft_btn_stop_cast)
+                    isHeadlessActive -> getString(R.string.tft_btn_switch_cast)
+                    else -> getString(R.string.tft_btn_cast_gmaps)
                 }
                 binding.tabCockpit.btnToggleTftHudMirror.isEnabled = !isHandshaking && !isOtcConnected
                 binding.tabCockpit.btnCastLiveScreen.isEnabled = !isHandshaking && !isOtcConnected
@@ -5035,14 +5109,14 @@ class MainActivity : AppCompatActivity() {
                         } else if (!bleManager.isSimulationRunning.value) {
                             binding.tabAccount.tvDistance.text = "-- m"
                             binding.tabAccount.tvStreetName.text = if (!isNotificationAccessGranted()) {
-                                "Enable Notification Access or tap Search"
+                                getString(R.string.nav_enable_notif_or_search)
                             } else if (!diag.mapsActiveInShade) {
-                                "Waiting for Maps Notif (tap Maps Fix)"
+                                getString(R.string.nav_waiting_maps_fix)
                             } else {
-                                "Waiting for Google Maps..."
+                                getString(R.string.labs_waiting_maps)
                             }
                             binding.tabAccount.tvManeuverIcon.text = "⬆"
-                            binding.tabAccount.tvEtaBadge.text = "-- min ETA"
+                            binding.tabAccount.tvEtaBadge.text = getString(R.string.labs_eta_empty)
                         }
                         updateNotificationAccessUi()
 
@@ -5052,15 +5126,15 @@ class MainActivity : AppCompatActivity() {
                             binding.tabCockpit.cardActiveTftNavigation.visibility = View.VISIBLE
                             when {
                                 mapUi.isRerouting -> {
-                                    binding.tabCockpit.tvActiveNavNextTurn.text = "Rerouting..."
-                                    binding.tabCockpit.tvActiveNavTripSummary.text = "Recalculating route to ${mapUi.destinationLabel}..."
-                                    binding.tabCockpit.tvActiveNavStatusBadge.text = "REROUTING"
+                                    binding.tabCockpit.tvActiveNavNextTurn.text = getString(R.string.nav_rerouting)
+                                    binding.tabCockpit.tvActiveNavTripSummary.text = getString(R.string.nav_rerouting_to_fmt, mapUi.destinationLabel)
+                                    binding.tabCockpit.tvActiveNavStatusBadge.text = getString(R.string.nav_badge_rerouting)
                                     binding.tabCockpit.btnActiveNavReroute.isEnabled = false
                                 }
                                 mapUi.isLoadingRoute -> {
-                                    binding.tabCockpit.tvActiveNavNextTurn.text = "Calculating Route"
-                                    binding.tabCockpit.tvActiveNavTripSummary.text = "Looking up ${mapUi.destinationLabel}..."
-                                    binding.tabCockpit.tvActiveNavStatusBadge.text = "CALCULATING"
+                                    binding.tabCockpit.tvActiveNavNextTurn.text = getString(R.string.nav_calculating_route)
+                                    binding.tabCockpit.tvActiveNavTripSummary.text = getString(R.string.nav_looking_up_fmt, mapUi.destinationLabel)
+                                    binding.tabCockpit.tvActiveNavStatusBadge.text = getString(R.string.nav_badge_calculating)
                                     binding.tabCockpit.btnActiveNavReroute.isEnabled = false
                                 }
                                 else -> {
@@ -5070,7 +5144,7 @@ class MainActivity : AppCompatActivity() {
                                         val street = step.streetName.ifBlank { step.maneuver.description }
                                         "$dist • $street"
                                     } else {
-                                        mapUi.destinationLabel.ifBlank { "TFT Live Navigation" }
+                                        mapUi.destinationLabel.ifBlank { getString(R.string.cockpit_nav_active) }
                                     }
                                     binding.tabCockpit.tvActiveNavNextTurn.text = turnTitle
                                     val stats = listOfNotNull(
@@ -5079,9 +5153,9 @@ class MainActivity : AppCompatActivity() {
                                     ).joinToString(" • ")
                                     val tftActive = shouldShowTftUi()
                                     binding.tabCockpit.tvActiveNavTripSummary.text = stats.ifBlank {
-                                        if (tftActive) "Active on TFT Cluster" else "Active Turn-by-Turn"
+                                        if (tftActive) getString(R.string.nav_active_tft) else getString(R.string.nav_active_tbt)
                                     }
-                                    binding.tabCockpit.tvActiveNavStatusBadge.text = if (tftActive) "TFT LIVE" else "BLE TBT"
+                                    binding.tabCockpit.tvActiveNavStatusBadge.text = if (tftActive) getString(R.string.badge_tft_live) else "BLE TBT"
                                 }
                             }
                         } else {
@@ -5169,37 +5243,47 @@ class MainActivity : AppCompatActivity() {
                     callManager.callInfo.collectLatest { call ->
                         when (call.state) {
                             CallState.INCOMING_CALL -> {
-                                binding.tabAccount.tvCallerStatus.text = "Incoming Call: ${call.callerName ?: "Unknown"} (${call.callerNumber.orEmpty()})"
+                                binding.tabAccount.tvCallerStatus.text = getString(
+                                    R.string.caller_incoming_fmt,
+                                    call.callerName ?: getString(R.string.caller_unknown),
+                                    call.callerNumber.orEmpty()
+                                )
                                 binding.tabAccount.tvCallerStatus.setTextColor(currentTheme.accentColor)
-                                binding.tabAccount.btnSimulateCall.text = "End Call"
+                                binding.tabAccount.btnSimulateCall.text = getString(R.string.caller_btn_end)
                             }
                             CallState.ACTIVE_CALL -> {
-                                binding.tabAccount.tvCallerStatus.text = "Active Call: ${call.callerName ?: "In Call"}"
+                                binding.tabAccount.tvCallerStatus.text = getString(
+                                    R.string.caller_active_fmt,
+                                    call.callerName ?: getString(R.string.caller_in_call)
+                                )
                                 binding.tabAccount.tvCallerStatus.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_connected))
-                                binding.tabAccount.btnSimulateCall.text = "End Call"
+                                binding.tabAccount.btnSimulateCall.text = getString(R.string.caller_btn_end)
                             }
                             CallState.OUTGOING_CALL -> {
-                                binding.tabAccount.tvCallerStatus.text = "Outgoing Call: ${call.callerName ?: "Dialing..."}"
+                                binding.tabAccount.tvCallerStatus.text = getString(
+                                    R.string.caller_outgoing_fmt,
+                                    call.callerName ?: getString(R.string.caller_dialing)
+                                )
                                 binding.tabAccount.tvCallerStatus.setTextColor(currentTheme.accentColor)
-                                binding.tabAccount.btnSimulateCall.text = "End Call"
+                                binding.tabAccount.btnSimulateCall.text = getString(R.string.caller_btn_end)
                             }
                             else -> {
-                                binding.tabAccount.tvCallerStatus.text = "Phone Idle • No incoming call"
+                                binding.tabAccount.tvCallerStatus.text = getString(R.string.labs_phone_idle)
                                 binding.tabAccount.tvCallerStatus.setTextColor(currentTheme.textPrimaryColor)
-                                binding.tabAccount.btnSimulateCall.text = "Call"
+                                binding.tabAccount.btnSimulateCall.text = getString(R.string.labs_btn_call)
                             }
                         }
-                        binding.tabAccount.tvMissedCallBadge.text = "${call.missedCallCount} Missed"
+                        binding.tabAccount.tvMissedCallBadge.text = getString(R.string.caller_missed_fmt, call.missedCallCount)
                     }
                 }
 
                 launch {
                     mediaControlManager.lastMediaEvent.collectLatest { event ->
                         if (event != null) {
-                            binding.tabAccount.tvMediaBanner.text = "Media Control: $event"
+                            binding.tabAccount.tvMediaBanner.text = getString(R.string.media_control_event_fmt, event)
                             binding.tabAccount.tvMediaBanner.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_connected))
                         } else {
-                            binding.tabAccount.tvMediaBanner.text = "Handlebar Button: Click = Play/Pause • Hold = Next • Click+Hold = Prev"
+                            binding.tabAccount.tvMediaBanner.text = getString(R.string.media_handlebar_idle)
                             binding.tabAccount.tvMediaBanner.setTextColor(currentTheme.accentColor)
                         }
                     }
@@ -5337,11 +5421,11 @@ class MainActivity : AppCompatActivity() {
         val issues = appSettings.getBikeIssues()
         val openCount = issues.count { !it.isResolved }
         if (openCount > 0) {
-            binding.tabSupport.tvIssuesCountBadge.text = "$openCount Open"
+            binding.tabSupport.tvIssuesCountBadge.text = getString(R.string.support_issues_pending_fmt, openCount)
             binding.tabSupport.tvIssuesCountBadge.backgroundTintList = ColorStateList.valueOf(currentTheme.subtleColor)
             binding.tabSupport.tvIssuesCountBadge.setTextColor(currentTheme.accentColor)
         } else {
-            binding.tabSupport.tvIssuesCountBadge.text = "0 Pending"
+            binding.tabSupport.tvIssuesCountBadge.text = getString(R.string.support_issues_zero)
             binding.tabSupport.tvIssuesCountBadge.backgroundTintList = ColorStateList.valueOf(if (currentTheme.isLight) Color.parseColor("#EAECEF") else Color.parseColor("#0B1E16"))
             binding.tabSupport.tvIssuesCountBadge.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
         }
@@ -5357,7 +5441,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val title = TextView(this).apply {
-            text = "Bike Issues & Repair Checklist"
+            text = getString(R.string.title_bike_issues)
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(currentTheme.textPrimaryColor)
@@ -5383,7 +5467,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnAdd = MaterialButton(this).apply {
-            text = "Add"
+            text = getString(R.string.dlg_issues_add_btn)
             textSize = 12f
             backgroundTintList = ColorStateList.valueOf(currentTheme.primaryColor)
             setTextColor(currentTheme.onPrimaryColor)
@@ -5409,7 +5493,7 @@ class MainActivity : AppCompatActivity() {
             val issues = appSettings.getBikeIssues()
             if (issues.isEmpty()) {
                 val emptyTv = TextView(this).apply {
-                    text = "No issues logged. Your bike is running in top condition."
+                    text = getString(R.string.dlg_issues_empty)
                     textSize = 13f
                     setTextColor(currentTheme.textTertiaryColor)
                     setPadding(0, 32, 0, 32)
@@ -5536,19 +5620,19 @@ class MainActivity : AppCompatActivity() {
         layout.addView(etEditIssue)
 
         MaterialAlertDialogBuilder(this, R.style.ObsidianAlertDialog)
-            .setTitle("Edit Repair Issue")
+            .setTitle(getString(R.string.dlg_issues_edit_title))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.action_save)) { _, _ ->
                 val updated = etEditIssue.text.toString().trim()
                 if (appSettings.updateBikeIssue(issue.id, updated)) {
                     provideHapticFeedback()
                     onSaved()
-                    showFeedback("Checklist item updated")
+                    showFeedback(getString(R.string.dlg_issues_updated))
                 } else {
                     showFeedback("Please enter a valid issue description", isAlert = true)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -5558,18 +5642,27 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 maintenanceManager.status.collectLatest { s ->
                     updateHeroRangeDisplay()
-                    binding.tabSupport.tvChainRemaining.text = String.format(Locale.US, "%.0f km left", s.chainLubeRemainingKm)
+                    binding.tabSupport.tvChainRemaining.text = getString(
+                        R.string.support_km_left_fmt,
+                        String.format(Locale.US, "%.0f", s.chainLubeRemainingKm)
+                    )
                     binding.tabSupport.progressChain.progress = s.chainLubePercent
-                    binding.tabSupport.tvSupportChainRemaining.text = String.format(Locale.US, "Chain Lube: %.0f km left", s.chainLubeRemainingKm.coerceAtLeast(0.0))
+                    binding.tabSupport.tvSupportChainRemaining.text = getString(
+                        R.string.support_chain_remaining_fmt,
+                        String.format(Locale.US, "%.0f", s.chainLubeRemainingKm.coerceAtLeast(0.0))
+                    )
 
                     if (s.isServiceOverdue) {
-                        binding.tabSupport.tvSupportServiceRemaining.text = "OVERDUE"
+                        binding.tabSupport.tvSupportServiceRemaining.text = getString(R.string.support_status_overdue)
                         binding.tabSupport.tvSupportServiceRemainingUnit.visibility = View.GONE
                         binding.tabSupport.tvSupportServiceRemaining.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_disconnected))
-                        binding.tabSupport.tvServiceHistorySummary.text = "Service Overdue • Immediate maintenance required"
+                        binding.tabSupport.tvServiceHistorySummary.text = getString(R.string.support_overdue_summary)
                         binding.tabSupport.progressSupportService.progress = 100
-                        binding.tabSupport.tvSupportHealthNote.text = "Schedule periodic service to maintain engine longevity"
-                        binding.tabSupport.tvServiceRemaining.text = String.format(Locale.US, "OVERDUE by %.0f km", s.serviceOverdueKm)
+                        binding.tabSupport.tvSupportHealthNote.text = getString(R.string.support_overdue_note)
+                        binding.tabSupport.tvServiceRemaining.text = getString(
+                            R.string.support_km_overdue_fmt,
+                            String.format(Locale.US, "%.0f", s.serviceOverdueKm)
+                        )
                         binding.tabSupport.tvServiceRemaining.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.status_disconnected))
                         binding.tabSupport.progressService.progress = 100
                     } else {
@@ -5580,9 +5673,16 @@ class MainActivity : AppCompatActivity() {
                         val serviceElapsed = (serviceInterval - s.serviceRemainingKm.coerceIn(0.0, serviceInterval))
                         val serviceProgress = ((serviceElapsed / serviceInterval) * 100).toInt().coerceIn(0, 100)
                         binding.tabSupport.progressSupportService.progress = serviceProgress
-                        binding.tabSupport.tvServiceHistorySummary.text = "Periodic Service • $serviceProgress% of cycle elapsed"
-                        binding.tabSupport.tvSupportHealthNote.text = String.format(Locale.US, "Next routine service due in %.0f km", s.serviceRemainingKm.coerceAtLeast(0.0))
-                        binding.tabSupport.tvServiceRemaining.text = String.format(Locale.US, "%.0f km left (Target: %.0f km)", s.serviceRemainingKm, s.nextServiceTargetOdoKm)
+                        binding.tabSupport.tvServiceHistorySummary.text = getString(R.string.support_cycle_progress_fmt, serviceProgress)
+                        binding.tabSupport.tvSupportHealthNote.text = getString(
+                            R.string.support_next_routine_fmt,
+                            String.format(Locale.US, "%.0f", s.serviceRemainingKm.coerceAtLeast(0.0))
+                        )
+                        binding.tabSupport.tvServiceRemaining.text = getString(
+                            R.string.support_service_remaining_target_fmt,
+                            String.format(Locale.US, "%.0f", s.serviceRemainingKm),
+                            String.format(Locale.US, "%.0f", s.nextServiceTargetOdoKm)
+                        )
                         binding.tabSupport.tvServiceRemaining.setTextColor(if (s.isServiceDue) ContextCompat.getColor(this@MainActivity, R.color.amber_accent) else currentTheme.accentColor)
                         binding.tabSupport.progressService.progress = s.servicePercent
                     }
@@ -5619,9 +5719,13 @@ class MainActivity : AppCompatActivity() {
                             binding.tabFuel.tvAvgMileageUnit.visibility = View.VISIBLE
                         }
                         if (stats.costPerKm > 0.0) {
-                            binding.tabFuel.tvCostPerKm.text = String.format(Locale.US, "Cost: %s%.2f / km", appSettings.currentCurrencySymbol, stats.costPerKm)
+                            binding.tabFuel.tvCostPerKm.text = getString(
+                                R.string.fuel_cost_per_km_fmt,
+                                appSettings.currentCurrencySymbol,
+                                String.format(Locale.US, "%.2f", stats.costPerKm)
+                            )
                         } else {
-                            binding.tabFuel.tvCostPerKm.text = "Cost: -- / km"
+                            binding.tabFuel.tvCostPerKm.text = getString(R.string.label_cost_per_km_empty)
                         }
                     }
                 }
@@ -5644,7 +5748,7 @@ class MainActivity : AppCompatActivity() {
         val currentOrder = FuelSortOrder.fromKey(appSettings.fuelSortOrder)
         val currentIdx = options.indexOf(currentOrder).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this, R.style.ObsidianAlertDialog)
-            .setTitle("Sort Refueling History")
+            .setTitle(getString(R.string.dlg_fuel_sort_title))
             .setSingleChoiceItems(options.map { it.label }.toTypedArray(), currentIdx) { dialog, which ->
                 val picked = options[which]
                 appSettings.fuelSortOrder = picked.key
@@ -5652,7 +5756,7 @@ class MainActivity : AppCompatActivity() {
                 provideHapticFeedback()
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -5778,17 +5882,17 @@ class MainActivity : AppCompatActivity() {
             layout.addView(field)
         }
 
-        addField("Rider Blood Group:", bloodSpinner)
-        addField("Emergency Contact Person (ICE):", iceNameInput)
-        addField("Emergency Contact Phone:", icePhoneInput)
-        addField("Medical Allergies / Emergency Notes:", notesInput)
+        addField(getString(R.string.dlg_medical_blood_label), bloodSpinner)
+        addField(getString(R.string.dlg_medical_ice_name_label), iceNameInput)
+        addField(getString(R.string.dlg_medical_ice_phone_label), icePhoneInput)
+        addField(getString(R.string.dlg_medical_notes_label), notesInput)
 
         val scrollView = ScrollView(this).apply { addView(layout) }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Medical & Emergency Profile")
+            .setTitle(getString(R.string.dlg_medical_title))
             .setView(scrollView)
-            .setPositiveButton("Save Profile") { _, _ ->
+            .setPositiveButton(getString(R.string.dlg_medical_save)) { _, _ ->
                 appSettings.riderBloodGroup = selectedBloodGroup
                 appSettings.emergencyContactName = iceNameInput.text.toString().trim().ifBlank { "Family / ICE" }
                 appSettings.emergencyContactPhone = icePhoneInput.text.toString().trim().ifBlank { "112" }
@@ -5796,24 +5900,32 @@ class MainActivity : AppCompatActivity() {
                 updateEmergencyHomeCard()
                 recordSyncTime()
                 provideHapticFeedback()
-                showFeedback("Emergency medical profile saved!")
+                showFeedback(getString(R.string.dlg_medical_saved))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
     private fun updateEmergencyHomeCard() {
-        val blood = if (appSettings.riderBloodGroup.isNotBlank() && appSettings.riderBloodGroup != "Not Specified") "${appSettings.riderBloodGroup}" else "Blood Group --"
+        val blood = if (appSettings.riderBloodGroup.isNotBlank() && appSettings.riderBloodGroup != "Not Specified") {
+            appSettings.riderBloodGroup
+        } else {
+            getString(R.string.label_blood_group_empty)
+        }
         binding.tabCockpit.tvBloodGroupBadge.text = blood
         val icePhone = appSettings.emergencyContactPhone
-        binding.tabCockpit.tvEmergencyContactName.text = if (icePhone.isNotBlank()) "ICE: $icePhone" else "ICE: Not Configured"
+        binding.tabCockpit.tvEmergencyContactName.text = if (icePhone.isNotBlank()) {
+            getString(R.string.cockpit_ice_fmt, icePhone)
+        } else {
+            getString(R.string.cockpit_ice_not_configured)
+        }
         val iceName = appSettings.emergencyContactName
         val med = appSettings.medicalNotes
         binding.tabCockpit.tvEmergencyMedicalNotes.text = when {
             iceName.isNotBlank() && med.isNotBlank() -> "$iceName • $med"
             iceName.isNotBlank() -> iceName
             med.isNotBlank() -> med
-            else -> "Tap to configure ICE emergency contact & info"
+            else -> getString(R.string.cockpit_ice_tap_configure)
         }
     }
 
